@@ -1,0 +1,442 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "teams": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{2,5}$"
+          },
+          "ward": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[a-f0-9]{6}$"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": ""
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "tiger",
+                  "eagle"
+                ]
+              },
+              {
+                "type": "string",
+                "maxLength": 45000,
+                "pattern": "^data:image\\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$"
+              }
+            ]
+          },
+          "players": {
+            "minItems": 11,
+            "maxItems": 15,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "Batter",
+                    "Bowler",
+                    "All-Rounder",
+                    "WK"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "role"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "captain": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          },
+          "keeper": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "code",
+          "ward",
+          "color",
+          "logo",
+          "players",
+          "captain",
+          "keeper"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          },
+          "a": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          },
+          "b": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9-]{1,64}$"
+          },
+          "overs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "League",
+              "Quarterfinal",
+              "Semifinal",
+              "Final"
+            ]
+          },
+          "venue": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "when": {
+            "type": "string",
+            "pattern": "^20\\d\\d-\\d\\d-\\d\\dT[0-2]\\d:[0-5]\\d$"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "start"
+                    },
+                    "bat": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                    },
+                    "xiA": {
+                      "minItems": 11,
+                      "maxItems": 11,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                      }
+                    },
+                    "xiB": {
+                      "minItems": 11,
+                      "maxItems": 11,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                      }
+                    },
+                    "on": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                    },
+                    "off": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                    },
+                    "bowler": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "bat",
+                    "xiA",
+                    "xiB",
+                    "on",
+                    "off",
+                    "bowler"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "ball"
+                    },
+                    "bat": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6
+                    },
+                    "extra": {
+                      "type": "string",
+                      "enum": [
+                        "",
+                        "wd",
+                        "nb",
+                        "b",
+                        "lb",
+                        "nb+b",
+                        "nb+lb"
+                      ]
+                    },
+                    "runs": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6
+                    },
+                    "out": {
+                      "type": "string",
+                      "enum": [
+                        "",
+                        "Bowled",
+                        "Caught",
+                        "LBW",
+                        "Run Out",
+                        "Stumped",
+                        "Hit Wicket"
+                      ]
+                    },
+                    "fielder": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "victim": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "next": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "crossed": {
+                      "type": "boolean"
+                    },
+                    "boundary": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "bat",
+                    "extra",
+                    "runs",
+                    "out",
+                    "fielder",
+                    "victim",
+                    "next",
+                    "crossed",
+                    "boundary"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "swap"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "bowler"
+                    },
+                    "bowler": {
+                      "type": "string",
+                      "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "bowler"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "video": {
+            "type": "object",
+            "properties": {
+              "on": {
+                "type": "boolean"
+              },
+              "youtube": {
+                "type": "string",
+                "pattern": "^([\\w-]{11})?$"
+              }
+            },
+            "required": [
+              "on",
+              "youtube"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "a",
+          "b",
+          "overs",
+          "stage",
+          "venue",
+          "when",
+          "events",
+          "video"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "draw": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "order": {
+              "minItems": 7,
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9-]{1,64}$"
+              }
+            },
+            "matches": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9-]{1,64}$"
+              }
+            },
+            "bye": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "at": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "order",
+            "matches",
+            "bye",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "demo": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "title",
+    "teams",
+    "matches",
+    "draw",
+    "revision",
+    "demo"
+  ],
+  "additionalProperties": false
+}

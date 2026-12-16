@@ -1,0 +1,356 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071326"><title>Match-day guide · VPL 2027</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6fa;color:#162b45;font:16px/1.66 system-ui,sans-serif}header{background:#071326;color:white;border-bottom:4px solid #06b6d4}header div{max-width:1160px;padding:22px 24px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:18px}header b{font-size:25px;font-style:italic;letter-spacing:-1px}header span{color:#34dbf2}header small{font-size:13px;font-weight:700;letter-spacing:.09em;color:#ffc151}
+.wrap{max-width:1160px;padding:36px 24px;margin:auto;display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px}aside{position:sticky;top:30px;align-self:start}aside strong{font-size:13px;letter-spacing:.08em;color:#506580}nav ul{list-style:none;padding:0;font-size:14px}nav>ul>li>a{display:none}nav a{display:block;padding:10px 0;text-decoration:none;line-height:1.4;color:#204667;font-weight:650;border-bottom:1px solid #d9e2ec}nav a:hover{color:#08778b}article{background:white;border:1px solid #dee7f1;border-radius:16px;padding:clamp(20px,4.4vw,56px);overflow-wrap:anywhere}
+h1,h2{line-height:1.17;margin:0;font-weight:780;letter-spacing:-.038em;color:#0b2545}h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(23px,3vw,30px);margin-top:2em;padding-top:1em;border-top:2px solid #b6d8e8;scroll-margin:22px}p{margin:1.1em 0}h1+p{color:#175f78;font-size:17px}li{margin:10px 0}li::marker{font-weight:bold;color:#087188}ol,ul{padding-left:24px}a{color:#036e90;text-underline-offset:3px}pre{padding:20px 22px;background:#091c35;color:#e1f8ff;border-radius:10px;border-left:4px solid #14cad9;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}code{font:15px/1.7 ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:10px 12px;border-bottom:1px solid #d5e3ec}th{background:#0b2545;color:#fff}tr:nth-child(2n){background:#f1f7fb}footer{text-align:center;color:#40596d;padding:0 16px 50px;font-size:14px}
+@media(max-width:850px){.wrap{display:block;padding:20px 10px}aside{position:static;margin:0 12px 22px}nav ul ul{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}nav li{margin:0}nav a{font-size:13px}header div{padding:15px}header small{font-size:11px}table{font-size:13px}td,th{padding:8px}}
+@media print{body,article{background:white;color:black;font-size:11pt}aside,footer,header{display:none}.wrap,article{display:block;margin:0;border:none;padding:0}h1{font-size:28pt}h2{break-after:avoid;font-size:17pt}pre,table,li{break-inside:avoid}pre{color:black;background:#eee}th{color:black}}
+</style></head>
+<body><header><div><b>VPL<span>27</span></b><small>VILLAGE CRICKET &nbsp; / &nbsp; JANUARY 2027</small></div></header>
+<div class="wrap"><aside><strong>QUICK NAVIGATION</strong><nav><ul>
+<li><a href="#match-day-guide" id="toc-match-day-guide">Match-day
+guide</a>
+<ul>
+<li><a href="#1-rehearse-locally" id="toc-1-rehearse-locally">1.
+Rehearse locally</a></li>
+<li><a href="#2-deploy-on-render" id="toc-2-deploy-on-render">2. Deploy
+on Render</a></li>
+<li><a href="#3-register-teams-and-draw-fixtures"
+id="toc-3-register-teams-and-draw-fixtures">3. Register teams and draw
+fixtures</a></li>
+<li><a href="#4-score-at-the-ground" id="toc-4-score-at-the-ground">4.
+Score at the ground</a></li>
+<li><a href="#5-share-and-install" id="toc-5-share-and-install">5. Share
+and install</a></li>
+<li><a href="#6-use-the-phone-camera-with-obs-and-youtube"
+id="toc-6-use-the-phone-camera-with-obs-and-youtube">6. Use the phone
+camera with OBS and YouTube</a></li>
+<li><a href="#7-run-a-final-field-test"
+id="toc-7-run-a-final-field-test">7. Run a final field test</a></li>
+<li><a href="#8-recover-a-tournament" id="toc-8-recover-a-tournament">8.
+Recover a tournament</a></li>
+</ul></li>
+</ul></nav></aside><article><h1 id="match-day-guide">Match-day
+guide</h1>
+<p><strong>January 2027 · Village Premier League</strong><br />
+Ground scorer, organiser and streaming operator</p>
+<p>Use the <strong>private practice site</strong> to learn the buttons.
+For tournament play, install the Node application below. Everyone in the
+village can open its public match links without an account. Only the
+person with the scorer password can change the tournament.</p>
+<h2 id="1-rehearse-locally">1. Rehearse locally</h2>
+<ol type="1">
+<li>Install <a href="https://nodejs.org/en/download">Node.js 24 LTS</a>
+and extract Village-Cricket-2027.zip. Open PowerShell or Terminal in the
+folder containing package.json.</li>
+<li>Run the commands below one line at a time. Keep the password printed
+by setup private. On Windows, use npm.cmd if PowerShell blocks
+npm.ps1.</li>
+</ol>
+<pre class="sh"><code>npm ci
+npm run setup -- --demo
+npm run build
+npm test
+npm start</code></pre>
+<ol start="3" type="1">
+<li>On this computer open <a href="http://localhost:3000/">the public
+view</a>, <a href="http://localhost:3000/admin">the scorer</a> and <a
+href="http://localhost:3000/overlay/tigers-eagles">the OBS view</a> in
+separate tabs. Sign in on the scorer tab. Try a six, undo, a no ball, a
+wide and a wicket. Only a run out should be available on the free
+hit.</li>
+<li>Stop with Ctrl+C. For a fresh local tournament change DEMO_SEED to 0
+and DB_FILE to data/vpl.db in .env. Keep the practice database separate.
+The setup command refuses to overwrite an existing .env.</li>
+</ol>
+<p><strong>Localhost works only on the computer running the
+server.</strong> The public link comes from the next step. Never share
+your scorer password, .env, YouTube stream key or database.</p>
+<h2 id="2-deploy-on-render">2. Deploy on Render</h2>
+<p>The included Blueprint deploys one Node web service in Singapore with
+a 1 GB persistent disk. No separate Vercel project, Firebase account or
+paid video server is required. The small paid instance and disk are
+about <strong>US$7.25 per month</strong> at the listed rates checked on
+16 December 2026, before any taxes, workspace charges or excess traffic.
+Confirm the estimate in your dashboard. The free web service sleeps and
+lacks the persistent disk this installation needs. Use the local setup
+for free rehearsals.</p>
+<ol type="1">
+<li>Create an empty private repository in <a
+href="https://github.com/new">GitHub</a>. Keep the supplied .gitignore
+file. Commit the extracted project at the repository root with
+package.json and render.yaml side by side. Use GitHub Desktop or Git.
+Before pushing, check that .env, data, node_modules and backups are
+excluded.</li>
+<li>Sign in to <a href="https://dashboard.render.com/">Render</a>.
+Choose <strong>New → Blueprint</strong>, connect that repository and
+select the branch with render.yaml.</li>
+<li>Review the service plan, region and persistent disk. Supply a unique
+randomly generated <strong>ADMIN_PASSWORD</strong> of 20 or more
+characters when prompted. Keep the secret in Render and a password
+manager. The shipped configuration sets DEMO_SEED to 0 and stores the
+database at /var/data/vpl.db.</li>
+<li>Review any charges and deploy. Render runs npm ci --include=dev, the
+production build, and the test suite. The start command is npm start.
+The service reads Render’s external HTTPS URL automatically. If using a
+custom domain, set PUBLIC_ORIGIN to that exact HTTPS origin without a
+trailing slash and use that address consistently.</li>
+<li>Open the assigned HTTPS address with /api/health appended and
+confirm that ok is true. Then open /admin and sign in. Open the base URL
+from another phone on mobile data. It should show fixtures or the
+tournament welcome screen without requiring an account.</li>
+<li>During a rehearsal before registration, test a new service with
+DEMO_SEED=1 only if the disk is still empty. To clear the sample from
+that service, first change DEMO_SEED back to 0, restart, sign in, and
+choose <strong>Setup → Clear practice tournament</strong>. This removes
+every edit made in that sample. Never mix sample and real
+registrations.</li>
+<li>After setup, download a backup. Restart the service before the event
+and verify the fixtures remain. A restart ends scorer sessions. Leave
+automatic deployments off during play and avoid scaling to multiple
+instances.</li>
+</ol>
+<p>If the Blueprint is unavailable, create a Node web service manually
+with the same settings.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Runtime and region</td>
+<td>Node 24.24.0, Singapore</td>
+</tr>
+<tr class="even">
+<td>Build</td>
+<td>npm ci --include=dev &amp;&amp; npm run build &amp;&amp; npm
+test</td>
+</tr>
+<tr class="odd">
+<td>Start</td>
+<td>npm start</td>
+</tr>
+<tr class="even">
+<td>Health path</td>
+<td>/api/health</td>
+</tr>
+<tr class="odd">
+<td>Disk</td>
+<td>1 GB mounted at /var/data</td>
+</tr>
+<tr class="even">
+<td>DB_FILE</td>
+<td>/var/data/vpl.db</td>
+</tr>
+<tr class="odd">
+<td>TRUST_PROXY</td>
+<td>1 for this Render setup</td>
+</tr>
+<tr class="even">
+<td>DEMO_SEED</td>
+<td>0</td>
+</tr>
+<tr class="odd">
+<td>ADMIN_PASSWORD</td>
+<td>Your unique private password</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://render.com/pricing">Render pricing</a> · <a
+href="https://render.com/docs/disks">Persistent disks</a> · <a
+href="https://render.com/docs/free">Free-service limitations</a> · <a
+href="https://render.com/docs/websocket">WebSockets</a> · <a
+href="https://render.com/docs/blueprint-spec">Blueprint settings</a></p>
+<h2 id="3-register-teams-and-draw-fixtures">3. Register teams and draw
+fixtures</h2>
+<ol type="1">
+<li>Open <strong>Scorer desk → Setup</strong>. Set the tournament name.
+Register seven or eight teams, each with a unique short code, ward,
+colour, optional logo, 11–15 distinct display names, roles, captain and
+keeper. Use names you have permission to publish. Avoid collecting phone
+numbers or addresses.</li>
+<li>Choose <strong>Chitti</strong> for a random knockout draw. Set the
+default venue, local time and overs per side. Display the wheel to the
+captains. Spin once and confirm. The original result stays recorded.
+Seven teams yield three matches plus one semifinal bye. Eight teams
+yield four matches.</li>
+<li>The drawn matches initially share a default time. In <strong>Scorer
+desk → Fixtures</strong>, edit each unstarted match to set the actual
+schedule. You can also create all fixtures manually, including league
+games. Existing quarterfinals must be removed before drawing. For the
+later rounds choose Semifinal or Final. Use the listed advancing teams
+and bye as a guide, and choose the pairing.</li>
+<li>Verify names and designations before starting. A team’s squad locks
+when it starts its first match. Other people can see the original draw
+and current bracket under <strong>Fixtures</strong>.</li>
+<li>The points table uses every completed fixture, including knockouts.
+A win is worth two points and a tie one each. The Orange and Purple Caps
+track runs and credited wickets. MVP awards one point per run, 25 per
+wicket, and 10 per catch, stumping or run out.</li>
+</ol>
+<h2 id="4-score-at-the-ground">4. Score at the ground</h2>
+<ol type="1">
+<li>Open <strong>Score</strong>, select the correct fixture and choose
+the batting team after the toss. Expand both XIs. Select exactly eleven
+per side, including captain and keeper. Choose the two openers and
+opening bowler. Start the innings.</li>
+<li>Tap <strong>0, 1, 2, 3, 4 or 6</strong> for regular deliveries. Use
+<strong>More</strong> for five or to distinguish a run four from a
+boundary. Wait for the total to change before tapping again.</li>
+<li><strong>Extras</strong> adds one automatically for a wide or no
+ball. Enter only the additional runs. For a no ball hit for four select
+No ball and 4 off the bat. The result is five. Use No ball + byes or No
+ball + leg byes if the batter did not hit it. Wides and no balls leave
+the legal ball count unchanged.</li>
+<li><strong>Wicket</strong> asks for the dismissal, fielder when
+relevant, dismissed batter for a run out, and replacement if play
+continues. For a run out add completed runs and indicate whether the
+pair crossed on the unfinished run. For a stumping off a wide select
+Wide before choosing Stumped.</li>
+<li>The app rotates strike on odd runs and at over end. Select another
+bowler when prompted. <strong>Swap strike</strong> is a manual
+correction. <strong>Undo</strong> removes one most recent action,
+including a bowler selection, strike swap or innings opening. Repeat
+until the error is removed, then enter the correct play.</li>
+<li>At the break, select the chasing openers and bowler. The target is
+the first total plus one. Play ends at the target, allotted balls or ten
+wickets. If the automatic penalty alone wins the match, enter just that
+penalty.</li>
+<li>The organiser manages bowler limits and knockout tiebreaks. The
+scorer supports two equal-quota innings and the six listed dismissals.
+It does not apply DLS, super overs, retirements or abandoned-match
+points. Agree on those cases with captains before play.</li>
+</ol>
+<p><strong>On a connection warning</strong>, pause digital scoring and
+record deliveries on paper. The last saved public view can remain
+visible offline. Writes require connectivity. After reconnection,
+compare the final confirmed delivery before entering missing balls. If
+two scorers edit simultaneously, the later conflicting request is
+rejected.</p>
+<h2 id="5-share-and-install">5. Share and install</h2>
+<ul>
+<li>Open the exact fixture, press <strong>Share</strong>, and choose
+<strong>Share on WhatsApp</strong>. Review the summary and link before
+sending. The link is specific to this match. Share the base URL for the
+tournament.</li>
+<li>Android Chrome and desktop Chrome or Edge can offer Install app in
+the browser menu. On iPhone, use Safari → Share → Add to Home Screen.
+Use HTTPS and load the app once while online.</li>
+<li>The video player loads only when the scorer enables it. Villagers
+may choose to press Play. The ball feed can lead the YouTube picture
+because of encoding and delivery latency.</li>
+</ul>
+<h2 id="6-use-the-phone-camera-with-obs-and-youtube">6. Use the phone
+camera with OBS and YouTube</h2>
+<p>For an on-video score graphic, send the phone camera into OBS first.
+OBS combines the camera and transparent score source, then sends one
+video stream to YouTube. A second phone for scoring avoids
+interruptions.</p>
+<ol type="1">
+<li><strong>Prepare YouTube in advance.</strong> Verify the channel and
+enable Live in <a href="https://studio.youtube.com/">YouTube Studio</a>.
+Allow at least 24 hours for first-time activation. Check current
+eligibility and restrictions. YouTube requires streamers to be at least
+16. Schedule an unlisted test from Create → Go live using the encoder
+option and allow embedding.</li>
+<li><strong>Connect the phone.</strong> On Windows 11 with a supported
+Android 10+ phone, update Link to Windows, then open Settings →
+Bluetooth &amp; devices → Mobile devices → Manage devices. Link the
+phone and enable Use as connected camera. On a supported Pixel phone you
+can alternatively connect with a USB data cable and choose Webcam in USB
+preferences. On Mac use Continuity Camera with a compatible iPhone.
+Confirm the camera appears before leaving for the ground.</li>
+<li><strong>Prepare the scene.</strong> Install <a
+href="https://obsproject.com/">OBS Studio</a>. Set the base canvas to
+1920 × 1080 under Settings → Video. Start at 30 fps. Mount the phone
+horizontally on a tripod, connect power, select the rear camera and add
+a Video Capture Device source. Fit it to the canvas. Select one
+commentary microphone and check the audio meter.</li>
+<li><strong>Add the score.</strong> Start a test innings. On the
+deployed site select the fixture under Scorer desk → Broadcast and copy
+its overlay URL. In OBS choose Sources → + → Browser. Leave Local file
+off. Paste the full HTTPS URL, set Width to 1920 and Height to 1080, and
+place the source above the camera. Preserve transparency and keep the
+browser source active. Lock both sources. The overlay stays blank until
+play starts and hides on a detected disconnection.</li>
+<li><strong>Check sync.</strong> Record a short local clip. Enter a
+boundary and a wicket. Confirm the lower third, player names and banner
+appear over the camera. If the camera is delayed, adjust the timing of
+the scoring operator or add a suitable delay to the score source. Test
+with the internet connection available at the ground.</li>
+<li><strong>Go live.</strong> In OBS Settings → Stream select YouTube,
+connect the intended channel or supply the private stream key in OBS
+only, and select the scheduled event. Start streaming. Verify the
+preview and stream health in YouTube Studio. Press Go live there if the
+event requires it. For the real event choose the intended public
+visibility.</li>
+<li><strong>Turn on the in-app player.</strong> Copy the audience watch
+URL or video ID. In Scorer desk → Broadcast paste it and enable Live
+video. Check on another signed-out phone. If playback fails check
+embedding, age restrictions, rights and visibility. The switch controls
+the player only. The score and OBS overlay work with the switch
+off.</li>
+<li><strong>Finish.</strong> Switch Live video off, end the stream in
+YouTube Studio and stop OBS. Verify the final scorecard, download the
+tournament snapshot and sign out.</li>
+</ol>
+<p><strong>Phone-only alternative.</strong> In the YouTube mobile app,
+eligible channels can select Create → Live. Mobile streaming typically
+requires at least 50 subscribers, channel verification and no live
+restrictions in the last 90 days. First activation can take 24 hours.
+Paste the public watch URL into the scorer console. The native YouTube
+camera stream will show the scoreboard separately on the website. To
+burn the score into the picture, use OBS or an encoder that supports a
+transparent web source. Check the specific mobile app or StreamYard plan
+before relying on browser layers.</p>
+<p><a
+href="https://support.google.com/youtube/answer/2474026?hl=en">YouTube
+eligibility</a> · <a
+href="https://support.google.com/youtube/answer/9228390?hl=en">Mobile
+streaming</a> · <a
+href="https://support.google.com/youtube/answer/2907883?hl=en">Encoder
+workflow</a> · <a href="https://obsproject.com/kb/browser-source">OBS
+Browser Source</a> · <a
+href="https://support.microsoft.com/en-us/windows/apps/phonelink/use-your-mobile-device-s-camera">Android
+and Windows</a> · <a
+href="https://support.google.com/pixelcamera/answer/14274129">Pixel
+USB</a> · <a href="https://support.apple.com/en-in/102546">iPhone and
+Mac</a></p>
+<h2 id="7-run-a-final-field-test">7. Run a final field test</h2>
+<ul>
+<li><strong>One week before</strong> confirm hosting costs, the public
+URL, disk persistence, channel eligibility, camera and power. Check
+match rules and captain names.</li>
+<li><strong>One day before</strong> complete an unlisted stream. On
+separate mobile networks open the scorer, two spectator views and the
+OBS source. Film the scorer tap and spectator displays together at 60
+fps. A 300 ms delay is 18 frames. Try 30 balls and check the slowest
+results. Record delays separately from YouTube video lag.</li>
+<li><strong>One hour before</strong> sign in again for a fresh 12-hour
+session, charge phones, lock the OBS sources, silence notifications,
+check upload stability, pack a spare hotspot and prepare the paper
+scorebook. Verify the first fixture link and the stream preview.</li>
+<li><strong>After each match</strong> use Setup → Download backup. Keep
+each snapshot under a distinct date and match name. Record any tiebreak
+ruling separately.</li>
+</ul>
+<h2 id="8-recover-a-tournament">8. Recover a tournament</h2>
+<p>Keep the original database untouched. Stop scoring. Download the
+newest export available and compare its last delivery to the paper
+scorebook. To recover on another computer, use the project directory
+with dependencies installed. Supply the actual backup filename and a new
+unused destination.</p>
+<pre class="sh"><code>npm run restore -- vpl-backup.json data/recovered.db</code></pre>
+<p>The script checks the snapshot and replays the matches. It refuses to
+overwrite any database. Set DB_FILE to the recovered file, restart and
+inspect the scorecard. On Render, use a new path under /var/data and the
+same restore script from a shell with the backup available. Set the
+service environment to that new absolute path and restart. Only resume
+scoring after checking the active ends, bowler and last confirmed
+delivery. A portable export contains the active scorebook. A disk backup
+also preserves the edit journal.</p></article></div>
+<footer>Village Premier League &nbsp; · &nbsp; Scoring and broadcast operations &nbsp; · &nbsp; January 2027</footer>
+</body></html>

@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9-]{1,64}$"
+    },
+    "a": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9-]{1,64}$"
+    },
+    "b": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9-]{1,64}$"
+    },
+    "overs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "League",
+        "Quarterfinal",
+        "Semifinal",
+        "Final"
+      ]
+    },
+    "venue": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "when": {
+      "type": "string",
+      "pattern": "^20\\d\\d-\\d\\d-\\d\\dT[0-2]\\d:[0-5]\\d$"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "start"
+              },
+              "bat": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9-]{1,64}$"
+              },
+              "xiA": {
+                "minItems": 11,
+                "maxItems": 11,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                }
+              },
+              "xiB": {
+                "minItems": 11,
+                "maxItems": 11,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                }
+              },
+              "on": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9-]{1,64}$"
+              },
+              "off": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9-]{1,64}$"
+              },
+              "bowler": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9-]{1,64}$"
+              }
+            },
+            "required": [
+              "type",
+              "bat",
+              "xiA",
+              "xiB",
+              "on",
+              "off",
+              "bowler"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ball"
+              },
+              "bat": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "extra": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "wd",
+                  "nb",
+                  "b",
+                  "lb",
+                  "nb+b",
+                  "nb+lb"
+                ]
+              },
+              "runs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "out": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "Bowled",
+                  "Caught",
+                  "LBW",
+                  "Run Out",
+                  "Stumped",
+                  "Hit Wicket"
+                ]
+              },
+              "fielder": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "victim": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "next": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9-]{1,64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "crossed": {
+                "type": "boolean"
+              },
+              "boundary": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "bat",
+              "extra",
+              "runs",
+              "out",
+              "fielder",
+              "victim",
+              "next",
+              "crossed",
+              "boundary"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "swap"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "bowler"
+              },
+              "bowler": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9-]{1,64}$"
+              }
+            },
+            "required": [
+              "type",
+              "bowler"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "video": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "youtube": {
+          "type": "string",
+          "pattern": "^([\\w-]{11})?$"
+        }
+      },
+      "required": [
+        "on",
+        "youtube"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "a",
+    "b",
+    "overs",
+    "stage",
+    "venue",
+    "when",
+    "events",
+    "video"
+  ],
+  "additionalProperties": false
+}

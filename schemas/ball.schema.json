@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "ball"
+    },
+    "bat": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6
+    },
+    "extra": {
+      "type": "string",
+      "enum": [
+        "",
+        "wd",
+        "nb",
+        "b",
+        "lb",
+        "nb+b",
+        "nb+lb"
+      ]
+    },
+    "runs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6
+    },
+    "out": {
+      "type": "string",
+      "enum": [
+        "",
+        "Bowled",
+        "Caught",
+        "LBW",
+        "Run Out",
+        "Stumped",
+        "Hit Wicket"
+      ]
+    },
+    "fielder": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9-]{1,64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "victim": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9-]{1,64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "next": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9-]{1,64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "crossed": {
+      "type": "boolean"
+    },
+    "boundary": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "type",
+    "bat",
+    "extra",
+    "runs",
+    "out",
+    "fielder",
+    "victim",
+    "next",
+    "crossed",
+    "boundary"
+  ],
+  "additionalProperties": false
+}
