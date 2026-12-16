@@ -5,16 +5,25 @@ import { Radio, CalendarDays, Trophy, Users, LockKeyhole, WifiOff, X } from 'luc
 import '@fontsource/oswald/latin-600.css'
 import '@fontsource/oswald/latin-700.css'
 import './style.css'
+import './premium.css'
+import './glass.css'
+import './broadcast.css'
+import { autoCrests } from './mascots.js'
+import { FX } from './Broadcast.jsx'
 import { score, get } from '../shared/engine.js'
 import { useLive } from './live.js'
-import { Mark, Tabs, FX, ErrorContext } from './ui.jsx'
+import { Mark, Tabs, Crest, CrestMap, ErrorContext } from './ui.jsx'
 import { Match, Overlay } from './Match.jsx'
 import { Squads, Standings, Fixtures } from './Tournament.jsx'
 import { Admin } from './Admin.jsx'
 const params = new URLSearchParams(location.search)
 const [, route, pathId] = location.pathname.split('/')
 const overlay = route === 'overlay' || (__PRACTICE__ && params.has('overlay'))
-const id = pathId || (__PRACTICE__ && (params.get('match') || params.get('overlay')))
+if (__BACKEND__ && route === 'admin') location.replace(__BACKEND__ + '/admin' + location.search)
+const id =
+  pathId ||
+  (route === 'admin' && params.get('match')) ||
+  (__PRACTICE__ && (params.get('match') || params.get('overlay')))
 if (overlay) document.documentElement.className = 'transparent'
 const pages = [
   ['Match Centre', Radio],
@@ -27,10 +36,8 @@ function App() {
     { t, error, alert, connected, flash } = live
   const [page, show] = useState(route === 'admin' ? 'Scorer' : 'Match Centre')
   const [selected, select] = useState(id)
-  const scores = useMemo(
-    () => Object.fromEntries((t?.matches || []).map((m) => [m.id, score(t, m)])),
-    [t],
-  )
+  const crests = useMemo(() => autoCrests(t?.teams || []), [t?.teams])
+  const scores = useMemo(() => Object.fromEntries((t?.matches || []).map((m) => [m.id, score(t, m)])), [t])
   useEffect(() => {
     if (!error) return
     const timer = setTimeout(() => alert(''), 6000)
@@ -49,7 +56,7 @@ function App() {
     return overlay ? null : (
       <div className="waiting stack">
         <Mark />
-        <p>Connecting to the match centre…</p>
+        <p>Connecting to the match centre… The first visit after a break can take about a minute.</p>
         <button className="btn" onClick={live.sync}>
           Retry
         </button>
@@ -65,12 +72,14 @@ function App() {
   const s = scores[m?.id]
   if (overlay)
     return (
-      <>
+      <CrestMap.Provider value={crests}>
         <Overlay {...{ m, s, connected }} />
         {connected && m && <FX flash={flash} id={m.id} />}
-      </>
+      </CrestMap.Provider>
     )
   function navigate(next) {
+    if (__BACKEND__ && next === 'Scorer')
+      return location.assign(__BACKEND__ + '/admin' + (m ? '?match=' + encodeURIComponent(m.id) : ''))
     if (m && next === 'Scorer') select(m.id)
     show(next)
     alert('')
@@ -95,7 +104,7 @@ function App() {
     },
   }
   return (
-    <>
+    <CrestMap.Provider value={crests}>
       <header>
         <div className="wrap mast">
           <button
@@ -125,7 +134,29 @@ function App() {
         </div>
       )}
       <ErrorContext.Provider value={error}>
-        <main className="wrap">
+        <main className={'wrap ' + (page === 'Scorer' ? 'scoring-page' : '')}>
+          {page === 'Match Centre' && t.matches.length > 1 && (
+            <div className="match-rail" aria-label="Match selector">
+              {t.matches.map((q) => (
+                <button
+                  key={q.id}
+                  className={'rail-match ' + (m?.id === q.id ? 'chosen' : '')}
+                  onClick={() => open(q.id)}
+                  aria-pressed={m?.id === q.id}
+                >
+                  <span className="rail-status">{scores[q.id].status}</span>
+                  <strong>
+                    <Crest team={get(t.teams, q.a)} size={24} />
+                    {get(t.teams, q.a).code} <small>v</small> {get(t.teams, q.b).code}
+                    <Crest team={get(t.teams, q.b)} size={24} />
+                  </strong>
+                  <small>
+                    {q.stage} · T{q.overs}
+                  </small>
+                </button>
+              ))}
+            </div>
+          )}
           {page === 'Match Centre' &&
             (m ? (
               selected && selected !== m.id ? (
@@ -139,12 +170,19 @@ function App() {
                 <Match key={m.id} {...props} />
               )
             ) : (
-              <div className="empty card stack">
+              <div className="empty card stack opening">
+                <div className="season-label">JANUARY · 2027</div>
                 <Trophy size={42} />
                 <h1>{t.title}</h1>
-                <p>January 2027 · Fixtures will appear here when the organiser schedules them.</p>
+                <p>
+                  The next chapter of village cricket. Fixtures will appear as soon as the organiser
+                  schedules them.
+                </p>
                 <button className="btn" onClick={() => navigate('Scorer')}>
                   Open scorer desk
+                </button>
+                <button className="btn" onClick={() => navigate('Fixtures')}>
+                  Explore fixtures
                 </button>
               </div>
             ))}
@@ -162,6 +200,16 @@ function App() {
       </ErrorContext.Provider>
       <footer className="wrap row">
         <span>{t.title} · January 2027</span>
+        {!__PRACTICE__ && connected && (
+          <button
+            type="button"
+            onClick={live.probe}
+            title="Median of five socket round trips. Excludes storage and rendering."
+            aria-live="polite"
+          >
+            {live.latency || 'Test connection'}
+          </button>
+        )}
         <span>
           {__PRACTICE__
             ? 'Practice · This browser only'
@@ -172,14 +220,14 @@ function App() {
                 : 'Offline'}
         </span>
       </footer>
-      {m && ['Match Centre', 'Scorer'].includes(page) && <FX flash={flash} id={m.id} />}
+      {m && page === 'Match Centre' && <FX flash={flash} id={m.id} />}
       {error && (
         <button className="toast" role="alert" onClick={() => alert('')}>
           {error}
           <X size={20} />
         </button>
       )}
-    </>
+    </CrestMap.Provider>
   )
 }
 createRoot(document.getElementById('root')).render(

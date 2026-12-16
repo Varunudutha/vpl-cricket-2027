@@ -1,6 +1,8 @@
 # Village Premier League 2027
 
-A single-origin cricket tournament PWA for a village ground. One Node process serves the built React app and the Express API, stores the tournament in SQLite, and publishes committed events to anonymous Socket.IO viewers. The scorer, match centre and transparent stream graphic share one scoring engine. The crests and event branding are original. This is an independent project.
+[Open the match centre](https://vpl-cricket-2027.vercel.app/) · [Scorer sign-in](https://vpl-cricket-2027.onrender.com/admin) · [Deployment instructions](DEPLOYMENT.md)
+
+Vercel serves the public React PWA. Render hosts the scorer interface, a second public viewer and the Express and Socket.IO service. Neon PostgreSQL stores the tournament and edit journal. SQLite supports local rehearsal. The scorer, match centre and transparent stream graphic share one scoring engine. The crests and branding are original.
 
 ## Start on Windows, macOS or Linux
 
@@ -28,14 +30,18 @@ Read **Match-Day-Guide.html** for hosting, YouTube, OBS, rules and recovery. See
 | src/Tournament.jsx, src/Admin.jsx, src/Scorer.jsx | Tournament views, team and fixture editor, draw, scoring controls and broadcast settings |
 | shared/engine.js, shared/schema.js | Authoritative transition rules, replay, standings, stat rollups and runtime validation |
 | shared/commentary.js, shared/demo.js | Factual play descriptions and fictional fixtures generated as delivery histories |
-| server/index.js | HTTP routes, authentication, SQLite transactions and Socket.IO fan-out |
+| server/index.js, server/storage.js | HTTP routes, authentication, PostgreSQL and SQLite transactions and Socket.IO fan-out |
 | public/ | PWA manifest, service worker, icons, artwork and font licences |
 | scripts/ | Local bootstrap, precache generation, schema export, loopback timing, career aggregation and recovery |
 | schemas/ | Draft 2020-12 JSON Schemas for data and commands |
 | tests/ | Engine, HTTP, sockets, restart and recovery tests |
-| render.yaml, Dockerfile, .dockerignore | Single-instance production hosting options |
+| render.yaml, vercel.json, Dockerfile, .dockerignore | Single-instance production hosting options |
 
 ## Operations
+
+- npm run build:public builds the Vercel spectator PWA. Set VITE_RENDER_URL in the build environment. No credentials are required for this build.
+- For integration testing only, set TEST_DATABASE_URL, HTTP_TEST_DATABASE_URL and MEASURE_DATABASE_URL to fresh disposable local PostgreSQL databases on 127.0.0.1 named vpl_test, vpl_http and vpl_measure respectively. Run npm test and npm run measure. Never supply the live database for these checks.
+- To restore PostgreSQL, set RESTORE_DATABASE_URL to an empty database and run node scripts/restore-postgres.js vpl-backup.json. The script verifies the recovered scorebook. See section 8 of the guide.
 
 - npm run build writes dist and a versioned cache of hashed assets. npm start serves dist. Serve from the origin root.
 - npm run dev is the optional Vite UI on port 5173. In a separate terminal run npm start with PUBLIC_ORIGIN set to http://localhost:5173 to use its proxy. Restore the original origin for standalone use.
@@ -51,7 +57,9 @@ Read **Match-Day-Guide.html** for hosting, YouTube, OBS, rules and recovery. See
 | --- | --- |
 | ADMIN_PASSWORD | Required secret, 12–128 characters. Use a password manager and a unique high-entropy value. Server only. |
 | PUBLIC_ORIGIN | Exact HTTPS scheme and hostname without a trailing slash. Defaults to RENDER_EXTERNAL_URL on Render, otherwise http://localhost:3000 with the selected port. Use the same address for sign-in and sockets. |
-| DB_FILE | Absolute path on a persistent volume in production. Defaults to data/vpl.db. |
+| DATABASE_URL | Direct TLS PostgreSQL connection string. Required on Render. Server only. |
+| VITE_RENDER_URL | Public HTTPS origin ending in .onrender.com. Used only by the spectator build. |
+| DB_FILE | Local SQLite file when DATABASE_URL is absent. Defaults to data/vpl.db. |
 | PORT, HOST | Default 3000 and loopback locally. Binds all interfaces on Render or with an HTTPS origin. Use an HTTPS reverse proxy for remote access. |
 | TRUST_PROXY | Number of trusted proxy hops, normally 0 locally and 1 behind the supplied Render setup. Match the actual ingress. |
 | DEMO_SEED | 1 seeds fictional teams and matches on first boot. Leave at 0 for the tournament. |

@@ -13,7 +13,7 @@ import {
   isNB,
   legal,
 } from '../shared/engine.js'
-import { Choice, Modal, Field, link, ThisOver, Figures } from './ui.jsx'
+import { Choice, Modal, Field, link, ThisOver, Figures, Crest } from './ui.jsx'
 import { equation } from './Match.jsx'
 const options = (team, ids) => ids.map((id) => [id, person(team, id)])
 function Open({ m, s, t, send }) {
@@ -195,11 +195,7 @@ function Delivery({ i, send, close, kind }) {
         />
         {[4, 6].includes(e.bat) && !e.out && (
           <label className="checkline">
-            <input
-              type="checkbox"
-              checked={e.boundary}
-              onChange={() => patch({ boundary: !e.boundary })}
-            />
+            <input type="checkbox" checked={e.boundary} onChange={() => patch({ boundary: !e.boundary })} />
             Boundary
           </label>
         )}
@@ -218,11 +214,7 @@ function Delivery({ i, send, close, kind }) {
               change={(victim) => patch({ victim })}
             />
             <label className="checkline">
-              <input
-                type="checkbox"
-                checked={e.crossed}
-                onChange={() => patch({ crossed: !e.crossed })}
-              />
+              <input type="checkbox" checked={e.crossed} onChange={() => patch({ crossed: !e.crossed })} />
               Crossed on the unfinished run
             </label>
           </>
@@ -272,10 +264,10 @@ export function Scorer({ t, m, s, run }) {
   return (
     <div className="stack">
       {i && (
-        <section className="card inset stack">
+        <section className="card inset stack score-desk-hero">
           <div className="row">
             <h2>
-              {i.bat.code} · {i.runs}/{i.wickets}
+              <Crest team={i.bat} size={36} /> {i.bat.code} · {i.runs}/{i.wickets}
             </h2>
             <b>
               {ov(i.legal)} / {m.overs} ov
@@ -324,10 +316,13 @@ export function Scorer({ t, m, s, run }) {
             </button>
           </section>
         ) : (
-          <div className="keypad">
+          <div className="keypad" aria-label="Record delivery">
             {[0, 1, 2, 3, 4, 6].map((n) => (
-              <button key={n} className={'key k' + n} onClick={() => send(dot(n))}>
-                {n}
+              <button key={n} className={'key k' + n} onClick={() => send(dot(n))} aria-label={n + ' runs'}>
+                <b>{n}</b>
+                <small>
+                  {n === 0 ? 'DOT' : n === 4 ? 'FOUR' : n === 6 ? 'SIX' : n === 1 ? 'RUN' : 'RUNS'}
+                </small>
               </button>
             ))}
             {['Extras', 'Wicket', 'More'].map((k) => (

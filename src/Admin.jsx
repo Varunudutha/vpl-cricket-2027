@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { LogOut, Plus, LockKeyhole, Pencil, Trash2, Download, Shuffle } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { get, uid } from '../shared/engine.js'
+import { mascots } from './mascots.js'
 import { stages, roles } from '../shared/schema.js'
 import { Choice, Field, Crest, Tabs, Modal, date } from './ui.jsx'
 import { Scorer, Broadcast } from './Scorer.jsx'
@@ -103,15 +104,38 @@ function TeamEditor({ initial, close, run, alert }) {
             }}
           />
         </div>
+        <div className="picker" aria-label="Team crests">
+          {Object.keys(mascots).map((name) => (
+            <button
+              type="button"
+              key={name}
+              disabled={loading}
+              aria-label={'Use ' + name + ' crest'}
+              onClick={async () => {
+                load(true)
+                try {
+                  const response = await fetch('/teams/' + name + '.webp')
+                  if (!response.ok) throw Error('Crest unavailable')
+                  patch({ logo: await logoFor(await response.blob()) })
+                } catch (err) {
+                  alert(err.message)
+                } finally {
+                  load(false)
+                }
+              }}
+            >
+              <img src={'/teams/' + name + '.webp'} alt="" />
+            </button>
+          ))}
+        </div>
         {v.logo && (
           <button type="button" className="text-btn" onClick={() => patch({ logo: '' })}>
-            Use initials
+            Use automatic crest
           </button>
         )}
         <h3>Squad · {v.players.length} players</h3>
         {v.players.map((p, n) => {
-          const edit = (o) =>
-            patch({ players: v.players.map((q) => (p.id === q.id ? { ...q, ...o } : q)) })
+          const edit = (o) => patch({ players: v.players.map((q) => (p.id === q.id ? { ...q, ...o } : q)) })
           return (
             <div className="playeredit" key={p.id}>
               <input

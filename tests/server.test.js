@@ -16,7 +16,12 @@ test(
     const origin = 'http://localhost:3000',
       password = uid(),
       config = { file: join(dir, 'test.db'), origin, password, seed: true }
-    let app = service(config)
+    if (process.env.HTTP_TEST_DATABASE_URL) {
+      const db = new URL(process.env.HTTP_TEST_DATABASE_URL)
+      assert.ok(db.hostname === '127.0.0.1' && db.pathname === '/vpl_http')
+      config.databaseUrl = db.href
+    }
+    let app = await service(config)
     async function listen() {
       app.http.listen(0, '127.0.0.1')
       await once(app.http, 'listening')
@@ -24,9 +29,9 @@ test(
     }
     let url = await listen()
     const clients = []
-    t.after(() => {
+    t.after(async () => {
       for (const s of clients) s.disconnect()
-      app.close()
+      await app.close()
       rmSync(dir, { recursive: true, force: true })
     })
     const post = (path, body, cookie = '', host = origin) =>
@@ -54,6 +59,10 @@ test(
         await res.text()
       }
     assert.equal((await fetch(url + '/api/export')).status, 401)
+    const viewer = await fetch(url + '/api/public', { headers: { origin: 'https://vpl.vercel.app' } })
+    assert.equal(viewer.headers.get('access-control-allow-origin'), '*')
+    assert.equal(viewer.headers.has('access-control-allow-credentials'), false)
+    assert.deepEqual(await viewer.json(), initial)
     const packet = {
       key: uid(),
       revision: 0,
@@ -69,20 +78,23 @@ test(
     assert.match(authHeader, /SameSite=Strict/)
     const cookie = authHeader.split(';')[0]
     assert.equal(
-      (await post('command', { ...packet, command: { ...packet.command, event: dot(9) } }, cookie))
-        .status,
+      (await post('command', { ...packet, command: { ...packet.command, event: dot(9) } }, cookie)).status,
       400,
     )
     for (const transport of ['websocket', 'polling']) {
       const client = io(url, {
         transports: [transport],
-        extraHeaders: { origin },
+        extraHeaders: { origin: 'https://vpl.vercel.app' },
         forceNew: true,
         reconnection: false,
       })
       clients.push(client)
       assert.deepEqual(await once(client, 'revision'), [0])
+      assert.equal(await client.timeout(2000).emitWithAck('latency'), 0)
     }
+    const safe = await fetch(url + '/api/public', { headers: { cookie } })
+    assert.equal((await safe.json()).admin, false)
+    assert.equal((await fetch(url + '/api/state')).headers.get('access-control-allow-origin'), null)
     const changes = clients.map((client) => once(client, 'change'))
     const started = performance.now()
     const changed = await post('command', packet, cookie)
@@ -103,17 +115,14 @@ test(
     assert.equal((await post('command', { ...packet, key: uid() }, cookie)).status, 409)
     const video = { op: 'video', id: 'tigers-eagles', video: { youtube: 'AaBbCcDd123', on: true } }
     const signal = once(clients[0], 'change')
-    assert.equal(
-      (await post('command', { key: uid(), revision: 1, command: video }, cookie)).status,
-      200,
-    )
+    assert.equal((await post('command', { key: uid(), revision: 1, command: video }, cookie)).status, 200)
     assert.deepEqual((await signal)[0].command, video)
     assert.equal((await fetch(url + '/api/export', { headers: { cookie } })).status, 200)
     await post('logout', {}, cookie)
     assert.equal((await post('command', packet, cookie)).status, 401)
     clients.forEach((x) => x.disconnect())
-    app.close()
-    app = service({ ...config, seed: false })
+    await app.close()
+    app = await service({ ...config, seed: false })
     url = await listen()
     const { state } = await (await fetch(url + '/api/state')).json()
     assert.equal(state.revision, 2)

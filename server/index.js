@@ -4,19 +4,18 @@ import helmet from 'helmet'
 import compression from 'compression'
 import { Server } from 'socket.io'
 import { createServer } from 'node:http'
-import { DatabaseSync } from 'node:sqlite'
+import { sqliteStore, postgresStore } from './storage.js'
 import { randomBytes, scryptSync, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { resolve, dirname } from 'node:path'
-import { mkdirSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { apply, blank } from '../shared/engine.js'
 import { demo } from '../shared/demo.js'
-import { request, tournament } from '../shared/schema.js'
+import { request } from '../shared/schema.js'
 
 const hash = promisify(scrypt)
 const hours = 12
-export function service({ password, origin, file, seed = false, proxy = 0 }) {
+export async function service({ databaseUrl, password, origin, file, seed = false, proxy = 0 }) {
   if (!password || password.length < 12 || password.length > 128)
     throw Error('Set ADMIN_PASSWORD to a unique 12–128 character password.')
   const url = new URL(origin)
@@ -34,22 +33,14 @@ export function service({ password, origin, file, seed = false, proxy = 0 }) {
   const io = new Server(http, {
     maxHttpBufferSize: 2048,
     serveClient: false,
-    allowRequest: (req, cb) => cb(null, !req.headers.origin || req.headers.origin === origin),
+    cors: { origin: '*', credentials: false },
     pingInterval: 12000,
     pingTimeout: 9000,
   })
-  if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
-  const db = new DatabaseSync(file)
-  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
- CREATE TABLE IF NOT EXISTS state (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS journal (revision INTEGER PRIMARY KEY, key TEXT UNIQUE, time INTEGER, command TEXT NOT NULL);`)
-  const read = db.prepare('SELECT data FROM state WHERE id=1')
-  let data = read.get()?.data
-  let state = data ? tournament.parse(JSON.parse(data)) : seed ? demo() : blank()
-  if (!data) db.prepare('INSERT INTO state VALUES(1,?)').run(JSON.stringify(state))
-  const find = db.prepare('SELECT revision FROM journal WHERE key=?')
-  const log = db.prepare('INSERT INTO journal VALUES(?,?,?,?)')
-  const write = db.prepare('UPDATE state SET data=? WHERE id=1')
+  const initial = seed ? demo() : blank()
+  const db = databaseUrl ? await postgresStore(databaseUrl, initial) : sqliteStore(file, initial)
+  let state = await db.load()
+  let writes = Promise.resolve()
   app.set('trust proxy', proxy)
   app.disable('x-powered-by')
   app.use(
@@ -81,6 +72,11 @@ export function service({ password, origin, file, seed = false, proxy = 0 }) {
     },
     express.json({ limit: '64kb' }),
   )
+  app.use(['/api/health', '/api/public'], (req, res, next) => {
+    res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' })
+    next()
+  })
+  app.get('/api/public', (req, res) => res.json({ state, admin: false }))
   app.get('/api/health', (req, res) => res.json({ ok: true, revision: state.revision }))
   app.get('/api/state', (req, res) => res.json({ state, admin: authorized(req) }))
   app.post(
@@ -115,14 +111,21 @@ export function service({ password, origin, file, seed = false, proxy = 0 }) {
     res.clearCookie('vpl', { httpOnly: true, secure, sameSite: 'strict' }).json({ ok: true })
   })
   app.get('/api/export', auth, (req, res) => res.attachment('vpl-backup.json').json(state))
-  app.post('/api/command', auth, (req, res) => {
+  app.post('/api/command', auth, (req, res, next) => {
+    const job = writes.then(() => commit(req, res))
+    writes = job.catch(() => {})
+    return job.catch(next)
+  })
+  async function commit(req, res) {
+    if (!authorized(req)) return res.status(401).json({ error: 'Sign in again.' })
     const parsed = request.safeParse(req.body)
     if (!parsed.success) {
       const issue = parsed.error.issues[0]
       return res.status(400).json({ error: issue.path.join(' · ') + ' — ' + issue.message })
     }
     const { key, revision, command: c } = parsed.data
-    if (find.get(key)) return res.json({ revision: state.revision, duplicate: true })
+    if (revision !== state.revision && (await db.seen(key)))
+      return res.json({ revision: state.revision, duplicate: true })
     if (revision !== state.revision)
       return res
         .status(409)
@@ -133,19 +136,18 @@ export function service({ password, origin, file, seed = false, proxy = 0 }) {
     } catch (e) {
       return res.status(422).json({ error: e.message })
     }
-    db.exec('BEGIN IMMEDIATE')
+    let saved
     try {
-      log.run(
-        next.revision,
-        key,
-        Date.now(),
-        JSON.stringify(c.op === 'draw' ? { ...c, result: next.draw } : c),
-      )
-      write.run(JSON.stringify(next))
-      db.exec('COMMIT')
-    } catch (e) {
-      db.exec('ROLLBACK')
-      throw e
+      saved = await db.save(next, key, c)
+    } catch (error) {
+      // A network failure can occur after Postgres commits. Reconcile before retrying.
+      await reload()
+      throw error
+    }
+    if (!saved) {
+      await reload()
+      if (await db.seen(key)) return res.json({ revision: state.revision, duplicate: true })
+      return res.status(409).json({ error: 'Score changed. Review the current score before retrying.' })
     }
     state = next
     const patch = {
@@ -155,8 +157,23 @@ export function service({ password, origin, file, seed = false, proxy = 0 }) {
     }
     io.emit('change', patch)
     res.json(patch)
+  }
+  async function reload() {
+    const updated = await db.load()
+    if (updated.revision !== state.revision) {
+      state = updated
+      io.emit('change', { revision: state.revision, state })
+    }
+  }
+  io.on('connection', (socket) => {
+    socket.emit('revision', state.revision)
+    let lastProbe = 0
+    socket.on('latency', (ack) => {
+      if (typeof ack !== 'function' || Date.now() - lastProbe < 150) return
+      lastProbe = Date.now()
+      ack(state.revision)
+    })
   })
-  io.on('connection', (socket) => socket.emit('revision', state.revision))
   app.use('/api', (req, res) => res.status(404).json({ error: 'Unknown endpoint' }))
   const dist = fileURLToPath(new URL('../dist/', import.meta.url))
   app.use(
@@ -174,25 +191,27 @@ export function service({ password, origin, file, seed = false, proxy = 0 }) {
   )
   app.use((err, req, res, next) => {
     const status = err.status || 500
-    if (status === 500) console.error(err.message)
-    res
-      .status(status)
-      .json({
-        error: status === 500 ? 'Storage error. Check server logs before retrying.' : 'Invalid request.',
-      })
+    if (status === 500) console.error('Request failed', err.code || err.name)
+    res.status(status).json({
+      error: status === 500 ? 'Storage error. Check server logs before retrying.' : 'Invalid request.',
+    })
   })
   return {
     http,
-    close: () => {
+    close: async () => {
       io.close()
-      db.close()
+      await writes
+      await db.close()
     },
   }
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const e = process.env,
     port = Number(e.PORT || 3000)
-  const server = service({
+  if ((e.RENDER || e.RENDER_EXTERNAL_URL) && !e.DATABASE_URL)
+    throw Error('Set DATABASE_URL before deploying on Render.')
+  const server = await service({
+    databaseUrl: e.DATABASE_URL,
     password: e.ADMIN_PASSWORD,
     origin: e.PUBLIC_ORIGIN || e.RENDER_EXTERNAL_URL || 'http://localhost:' + port,
     proxy: Number(e.TRUST_PROXY || 0),

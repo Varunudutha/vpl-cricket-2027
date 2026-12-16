@@ -1,5 +1,5 @@
 const prefix='vpl-shell-',cache=prefix+'V1'
-self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(['/', '/ground.webp','/crests.webp','/mark.svg','/icon-192.png','/icon-512.png']))))
+self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(['/', '/ground.webp','/teams/bull.webp','/teams/cobra.webp','/teams/eagle.webp','/teams/elephant.webp','/teams/lion.webp','/teams/phoenix.webp','/teams/tiger.webp','/teams/wolf.webp','/mark.svg','/icon-192.png','/icon-512.png']))))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(x=>x.startsWith(prefix)&&x!==cache).map(x=>caches.delete(x)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',e=>{
  const url=new URL(e.request.url)

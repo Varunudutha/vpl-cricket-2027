@@ -1,0 +1,25 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build:public",
+  "installCommand": "npm ci --include=dev",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/match/:id", "destination": "/index.html" },
+    { "source": "/overlay/:id", "destination": "/index.html" },
+    { "source": "/admin", "destination": "/index.html" }
+  ],
+  "headers": [
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; connect-src 'self' https://*.onrender.com wss://*.onrender.com; img-src 'self' data: blob:; frame-src https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+        }
+      ]
+    }
+  ]
+}

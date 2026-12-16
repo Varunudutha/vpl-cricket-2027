@@ -85,8 +85,7 @@ h3,
 .logo,
 .vs,
 .numbers b,
-.key,
-.fx {
+.key {
   font-family: var(--sport);
   line-height: 1.16;
   font-weight: 600;
@@ -403,23 +402,6 @@ header {
 }
 .versus .crest {
   filter: drop-shadow(0 7px 13px #020d20ad);
-}
-.tiger,
-.eagle {
-  background-image: url('/crests.webp');
-  background-size: 200% 100%;
-}
-.eagle {
-  background-position: right;
-}
-.mono {
-  background: linear-gradient(148deg, var(--team), color-mix(in srgb, var(--team) 30%, black));
-  clip-path: polygon(50% 0, 96% 14%, 90% 66%, 50% 100%, 10% 66%, 4% 14%);
-  font: 600 0.74rem var(--sport);
-  text-shadow: 1px 2px 4px #0009;
-}
-.side .mono {
-  font-size: 1.55rem;
 }
 .team-score {
   min-width: 0;
@@ -974,28 +956,6 @@ input[type='checkbox'] {
   width: min(95%, 540px);
   border-radius: 13px;
   box-shadow: 0 6px 24px #0007;
-}
-.fx {
-  z-index: 90;
-  pointer-events: none;
-  position: fixed;
-  left: 0;
-  top: 34%;
-  width: 100%;
-  padding: 2.5vw 0;
-  text-align: center;
-  font-size: clamp(32px, 6vw, 118px);
-  background: linear-gradient(115deg, #00142ce6, #007facf5 36%, #052e56fc 63%, #00c6e2e6);
-  border-block: 3px solid var(--cyan);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  font-style: italic;
-  text-shadow: 4px 5px 0 #001632;
-  box-shadow: 0 5px 40px #00153377;
-}
-.fx.wkt {
-  background: linear-gradient(110deg, #560e2a, #ed3048, #8f1029);
-  border-color: #ffca69;
 }
 .transparent,
 .transparent body {

@@ -11,7 +11,13 @@ const viewers = 50,
   dir = mkdtempSync(join(tmpdir(), 'vpl-measure-')),
   password = uid(),
   origin = 'http://localhost:3000'
-const app = service({ origin, password, seed: true, file: join(dir, 'test.db') })
+const databaseUrl = process.env.MEASURE_DATABASE_URL
+if (databaseUrl) {
+  const url = new URL(databaseUrl)
+  if (!['127.0.0.1', 'localhost'].includes(url.hostname) || url.pathname !== '/vpl_measure')
+    throw Error('Use a fresh local vpl_measure database.')
+}
+const app = await service({ databaseUrl, origin, password, seed: true, file: join(dir, 'test.db') })
 const sockets = [],
   samples = []
 const timer = setTimeout(() => {
@@ -73,6 +79,6 @@ try {
 } finally {
   clearTimeout(timer)
   sockets.forEach((s) => s.disconnect())
-  app.close()
+  await app.close()
   rmSync(dir, { recursive: true, force: true })
 }

@@ -31,13 +31,18 @@ export function equation({ done, result, i, status }) {
 const scoreText = (i) => i.runs + '/' + i.wickets
 function Side({ team, data, reverse, scheduled }) {
   return (
-    <div className={'side ' + (reverse ? 'reverse' : '')}>
+    <div className={'side ' + (reverse ? 'reverse' : '')} style={{ '--accent': team.color }}>
       <Crest team={team} size="var(--badge)" />
       <div className="team-score">
         <h2>{team.name}</h2>
         {data ? (
           <div className="numbers">
-            <motion.b key={scoreText(data)} initial={{ opacity: 0.6 }} animate={{ opacity: 1 }}>
+            <motion.b
+              key={scoreText(data)}
+              initial={{ opacity: 0.6, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24 }}
+            >
               {scoreText(data)}
             </motion.b>
             <span>
@@ -121,7 +126,9 @@ export function Hero({ t, m, s }) {
           </div>
           <div className="versus">
             <Side team={i?.bat || get(t.teams, m.a)} data={i} />
-            <div className="vs">VS</div>
+            <div className="vs">
+              <span>VS</span>
+            </div>
             <Side
               team={i?.field || get(t.teams, m.b)}
               data={innings.length === 2 ? innings[0] : null}
@@ -140,6 +147,33 @@ export function Hero({ t, m, s }) {
             )}
           </div>
         </div>
+        {chase && (
+          <div className="chase-track">
+            <div className="row">
+              <span>Chase progress</span>
+              <strong>
+                {i.runs} / {i.target} runs
+              </strong>
+            </div>
+            <div
+              className="track"
+              role="progressbar"
+              aria-label="Target progress"
+              aria-valuenow={Math.min(i.runs, i.target)}
+              aria-valuemax={i.target}
+            >
+              <motion.div
+                initial={false}
+                animate={{ width: Math.min(100, (i.runs / i.target) * 100) + '%' }}
+              />
+              <span
+                style={{ left: Math.min(100, (i.legal / i.limit) * 100) + '%' }}
+                title="Percentage of balls used"
+              />
+            </div>
+            <small>{i.limit - i.legal} balls left · Marker shows innings time used</small>
+          </div>
+        )}
         {i && (
           <div className="bar">
             {i.target > 0 && (
@@ -350,7 +384,9 @@ function Scorecard({ s }) {
       {[...s.innings].reverse().map((i) => (
         <div className="stack" key={i.bat.id}>
           <div className="row">
-            <h2>{i.bat.name}</h2>
+            <h2>
+              <Crest team={i.bat} size={42} /> {i.bat.name}
+            </h2>
             <b>
               {scoreText(i)} ({ov(i.legal)})
             </b>
@@ -395,7 +431,7 @@ export function Match({ t, m, s }) {
       <Hero {...{ t, m, s }} />
       {i ? (
         <>
-          <Tabs items={options} value={tab} onChange={change} />
+          <Tabs kind="match-tabs" items={options} value={tab} onChange={change} />
           <motion.div key={tab} initial={{ opacity: 0.6, y: 5 }} animate={{ opacity: 1, y: 0 }}>
             {tab === 'Live' && (
               <div className="livegrid">
@@ -475,12 +511,25 @@ export function Overlay({ m, s, connected }) {
     p = get(i.bowlers, i.bowler)
   return (
     <div className="bug">
+      <div className="bug-tag">
+        <span>VPL 27</span>
+        <span>{s.status.toUpperCase()}</span>
+      </div>
       <div className="bugmain">
-        <Crest team={i.bat} size="5vw" />
+        <div className="bug-crests">
+          <Crest team={i.bat} size="4.6vw" />
+          <Crest team={i.field} size="3.6vw" />
+        </div>
         <div>
           {i.bat.code} <span>v {i.field.code}</span>
         </div>
-        <b key={i.runs + '-' + i.wickets}>{scoreText(i)}</b>
+        <motion.b
+          key={i.runs + '-' + i.wickets}
+          initial={{ opacity: 0.6, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          {scoreText(i)}
+        </motion.b>
         <div>
           {ov(i.legal)} <span>/ {m.overs}</span>
         </div>
@@ -515,6 +564,14 @@ export function Overlay({ m, s, connected }) {
           {m.stage} · {i.bat.code} v {i.field.code}
         </span>
         <strong>{equation(s)}</strong>
+        <span className="overlay-balls">
+          {i.overs
+            .at(-1)
+            ?.balls.slice(-6)
+            .map((h, k) => (
+              <Ball key={k + '-' + h.label} h={h} />
+            ))}
+        </span>
         <span>
           {i.free && !i.closed ? 'FREE HIT · ' : ''}CRR {rate(i.runs, i.legal)}
         </span>

@@ -1,0 +1,536 @@
+/* The same scene runs on the viewer and the transparent OBS output. */
+.stinger {
+  --hot: #55f5ff;
+  --core: #047dd4;
+  --shade: #021337;
+}
+.stinger.six {
+  --hot: #ffe591;
+  --core: #f17610;
+  --shade: #441330;
+}
+.stinger.wicket {
+  --hot: #ff9c78;
+  --core: #ec0736;
+  --shade: #390729;
+}
+.stinger:is(.half-century, .hat-trick) {
+  --hot: #edbbff;
+  --core: #9434eb;
+  --shade: #16063b;
+}
+.stinger.century {
+  --hot: #fff6ae;
+  --core: #e49d18;
+  --shade: #3f1831;
+}
+.stinger {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  margin: auto;
+  pointer-events: none;
+  width: 100%;
+  height: min(100dvh, clamp(260px, 33vw, 540px));
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: var(--shade);
+  border-block: 2px solid var(--hot);
+  --logo-size: clamp(54px, 9vw, 160px);
+}
+.strike-field,
+.speed-lines,
+.flare,
+.blades,
+.shine,
+.flight {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.strike-field {
+  background:
+    radial-gradient(ellipse at 50% 120%, var(--core), transparent 62%),
+    linear-gradient(105deg, var(--shade), transparent 38% 63%, var(--shade)),
+    linear-gradient(0deg, var(--shade), transparent),
+    url('/ground.webp') center 76% / cover;
+  background-blend-mode: screen, normal, normal, luminosity;
+  animation: push-in 2.9s ease-out both;
+}
+.strike-field:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse, var(--shade), transparent 69%);
+  opacity: 0.6;
+}
+.speed-lines {
+  inset: -55%;
+  background: repeating-linear-gradient(
+    169deg,
+    transparent 0 36px,
+    #fff2 37px,
+    transparent 39px 56px,
+    var(--core) 57px,
+    transparent 59px 86px
+  );
+  animation: rush 0.85s ease-out both;
+  opacity: 0.38;
+}
+.blades {
+  display: flex;
+  align-items: center;
+  gap: 0.7vw;
+  transform: skewX(-24deg);
+  overflow: visible;
+  left: -6%;
+  right: auto;
+}
+.blades.opposite {
+  left: auto;
+  right: -6%;
+  transform: skewX(-24deg) rotate(180deg);
+}
+.blades i {
+  display: block;
+  height: 150%;
+  width: calc(8.5vw - var(--n) * 1.45vw);
+  border-right: 2px solid var(--hot);
+  box-shadow:
+    inset -1vw 0 2vw #fff3,
+    1vw 0 2vw #0005;
+  background: linear-gradient(105deg, var(--shade), var(--core) 48%, var(--shade) 49%, var(--core) 120%);
+  animation: cut-in 0.65s calc(0.035s * var(--n)) cubic-bezier(0.16, 0.87, 0.24, 1) both;
+}
+.blades i:nth-child(2n) {
+  background: linear-gradient(90deg, var(--core), var(--hot));
+}
+.blades i:last-child {
+  width: 0.3vw;
+  background: white;
+}
+.flare {
+  background: radial-gradient(ellipse at 50% 50%, #fff, var(--hot) 18%, transparent 70%);
+  opacity: 0;
+  animation: impact 0.46s 0.32s ease-out;
+}
+.strike-wide {
+  position: absolute;
+  font: 700 italic min(46vw, 82vh)/1 var(--sport);
+  color: transparent;
+  -webkit-text-stroke: 2px #fff3;
+  transform: skew(-6deg);
+  animation: push-in 2.5s ease-out;
+}
+.fx-lockup {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 1.3vw, 22px);
+  width: 95%;
+  text-align: center;
+}
+.fx-credit,
+.strike-caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: 850;
+  text-transform: uppercase;
+  animation: label-in 0.45s 0.45s ease-out both;
+}
+.fx-credit {
+  font-size: clamp(11px, 1.36vw, 24px);
+  letter-spacing: 0.15em;
+  text-shadow: 0 2px 9px #000;
+  transform: skew(-10deg);
+}
+.fx-credit em {
+  color: var(--hot);
+  font-style: normal;
+}
+.fx-credit span {
+  height: 1em;
+  width: 2px;
+  background: var(--hot);
+  margin-inline: 0.9em;
+}
+.strike-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1vw;
+  animation: punch 0.51s 0.34s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+}
+.strike-title img {
+  filter: drop-shadow(1px 6px 8px #0009);
+}
+.strike-title strong {
+  font: 700 clamp(68px, 11.6vw, 195px)/1.19 var(--sport);
+  letter-spacing: -0.025em;
+  padding: 0.01em 0.08em 0.12em;
+  transform: skewX(-12deg);
+  position: relative;
+  color: transparent;
+  background: linear-gradient(#fff 15%, #e5f0ff 49%, #aec4e6 50%, #fff 77%, var(--hot));
+  background-clip: text;
+  filter: drop-shadow(0 0.02em 0 #ffffff) drop-shadow(0.01em 0.035em 0 var(--core))
+    drop-shadow(0.015em 0.04em 0 var(--shade)) drop-shadow(0.025em 0.045em 0.04em #0006);
+}
+.strike-title strong:after {
+  content: attr(data-title);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: transparent;
+  background: linear-gradient(115deg, transparent 40%, white 50%, transparent 60%) 100% center/300% 100%;
+  background-clip: text;
+  animation: metal 1s 0.85s both;
+}
+.strike-caption {
+  max-width: 92%;
+  background: linear-gradient(120deg, var(--shade), #070f29);
+  padding: 0.6em 1.4em;
+  gap: 0.9em;
+  font-size: clamp(11px, 1.22vw, 22px);
+  letter-spacing: 0.06em;
+  border: 1px solid #ffffff8c;
+  box-shadow: 0 8px 20px #0005;
+  transform: skew(-10deg);
+  animation-delay: 0.6s;
+}
+.strike-caption span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 44vw;
+}
+.strike-caption b {
+  color: var(--hot);
+  flex: none;
+}
+.fragments {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+}
+.fragments i {
+  position: absolute;
+  width: clamp(9px, 1vw, 18px);
+  height: 4px;
+  background: var(--hot);
+  box-shadow: 0 0 7px var(--core);
+  animation: scatter 1.5s var(--delay) cubic-bezier(0.2, 0.6, 0.25, 1) both;
+}
+.fragments i:nth-child(3n) {
+  background: white;
+  width: 5px;
+  height: 10px;
+}
+.flight {
+  z-index: 3;
+  animation: clear-pitch 0.22s 0.55s both;
+}
+.flight-path {
+  position: absolute;
+  top: 45%;
+  left: 0;
+  animation: run-up 0.75s linear both;
+}
+.flight-height {
+  animation: bounce 0.75s ease-in-out both;
+}
+.six .flight-height,
+.century .flight-height,
+.half-century .flight-height {
+  animation-name: loft;
+}
+.wicket .flight-height,
+.hat-trick .flight-height {
+  animation: none;
+}
+.seam-ball {
+  width: clamp(50px, 6vw, 118px);
+  aspect-ratio: 1;
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+  border-radius: 100%;
+  animation: rotate-seam 0.6s linear both;
+  background: radial-gradient(circle at 34% 23%, white, #ecf5ff 30%, #9daec5 60%, #283852 82%);
+  box-shadow:
+    0 0 16px #fff9,
+    inset 0 -3px 5px #0c183778;
+}
+.seam-ball:before {
+  content: '';
+  position: absolute;
+  left: 33%;
+  width: 27%;
+  height: 100%;
+  border-radius: 50%;
+  border-inline: 2px dashed #8e6959;
+  background: linear-gradient(90deg, transparent 40%, #9d8e7b 40% 49%, #fff 52%, transparent 65%);
+}
+.flight-height:before {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -0.6vw;
+  width: 28vw;
+  height: 1.2vw;
+  background: linear-gradient(90deg, transparent, var(--hot), white);
+  filter: blur(3px);
+}
+.stumps {
+  position: absolute;
+  bottom: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(82px, 9vw, 170px);
+  height: 64%;
+  display: flex;
+  justify-content: space-between;
+}
+.stumps i,
+.stumps b {
+  width: 17%;
+  height: 100%;
+  background: linear-gradient(90deg, #8d3528, #fff6cb, #e9b96e 67%, #773518);
+  border-radius: 5px;
+  box-shadow: 0 0 8px #fb49229c;
+  transform-origin: bottom center;
+  animation: miss 0.45s 0.33s ease-out both;
+}
+.stumps i:nth-child(2) {
+  --tilt: 46deg;
+}
+.stumps i:nth-child(3) {
+  --tilt: 18deg;
+}
+.stumps b {
+  position: absolute;
+  width: 47%;
+  height: 6%;
+  top: -6%;
+  background: linear-gradient(white, #ffc6a1, #fe7b36);
+  box-shadow: 0 0 20px red;
+  animation: break-bail 0.45s 0.33s ease-out both;
+  --dx: -290%;
+  --tilt: -310deg;
+}
+.stumps b:last-child {
+  right: 0;
+  --dx: 315%;
+  --tilt: 270deg;
+}
+.shine {
+  z-index: 4;
+  transform: skew(-24deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0 32%,
+    var(--core) 36% 42%,
+    var(--hot) 42% 43%,
+    white 43% 54%,
+    var(--hot) 54% 57%,
+    transparent 62%
+  );
+  animation: shine 0.43s 2.23s both;
+}
+@keyframes punch {
+  0% {
+    opacity: 0;
+    transform: scale(2.9) rotate(-7deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.91);
+  }
+  78% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes push-in {
+  from {
+    scale: 1.28;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes metal {
+  to {
+    background-position: 0 center;
+  }
+}
+@keyframes shine {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100%;
+  }
+}
+@keyframes cut-in {
+  from {
+    translate: 65vw;
+  }
+  to {
+    translate: 0;
+  }
+}
+@keyframes rush {
+  from {
+    translate: -30% 6%;
+  }
+  to {
+    translate: 0;
+  }
+}
+@keyframes label-in {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes impact {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+}
+@keyframes scatter {
+  from {
+    transform: rotate(var(--angle)) translateX(5vw);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--angle)) translateX(var(--travel)) rotate(495deg);
+    opacity: 0;
+  }
+}
+@keyframes run-up {
+  from {
+    transform: translateX(-8vw);
+  }
+  to {
+    transform: translateX(118vw);
+  }
+}
+@keyframes rotate-seam {
+  from {
+    transform: rotate(-190deg);
+  }
+  to {
+    transform: rotate(235deg);
+  }
+}
+@keyframes loft {
+  0% {
+    translate: 0 17vmin;
+  }
+  100% {
+    translate: 0 -48vmin;
+  }
+}
+@keyframes bounce {
+  0% {
+    translate: 0 -7vmin;
+  }
+  34% {
+    translate: 0 11vmin;
+  }
+  58% {
+    translate: 0 4vmin;
+  }
+  76% {
+    translate: 0 11vmin;
+  }
+  100% {
+    translate: 0 8vmin;
+  }
+}
+@keyframes miss {
+  to {
+    transform: rotate(var(--tilt, -19deg));
+  }
+}
+@keyframes break-bail {
+  to {
+    transform: translate(var(--dx), -1000%) rotate(var(--tilt));
+  }
+}
+@keyframes clear-pitch {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (max-width: 720px) {
+  .strike-title strong {
+    font-size: 19vw;
+  }
+  .wicket .strike-title strong {
+    font-size: 16vw;
+  }
+  :is(.hat-trick, .century) .strike-title strong {
+    font-size: 13.5vw;
+  }
+  .strike-caption {
+    max-width: 97%;
+    padding: 0.62em 1em;
+    gap: 0.6em;
+    letter-spacing: 0.02em;
+  }
+  .strike-caption span {
+    max-width: 35vw;
+  }
+  .fx-lockup {
+    gap: 17px;
+  }
+  .strike-wide {
+    font-size: 79vw;
+  }
+}
+@media (max-height: 410px) {
+  .stinger .strike-title strong {
+    font-size: 18vh;
+  }
+  .fx-lockup {
+    gap: 1vh;
+  }
+  .stinger {
+    --logo-size: 14vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight,
+  .shine,
+  .fragments,
+  .speed-lines,
+  .strike-title strong:after {
+    display: none;
+  }
+}

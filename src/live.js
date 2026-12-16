@@ -3,14 +3,17 @@ import { io } from 'socket.io-client'
 import { apply, uid, score, get } from '../shared/engine.js'
 import { demo } from '../shared/demo.js'
 
-const localKey = __PRACTICE__ ? 'vpl-practice-27' : 'vpl-last-view'
+const localKey = __PRACTICE__ ? 'vpl-practice-27' : 'vpl-last-view' + __BACKEND__
 async function api(path, body) {
-  const r = await fetch('/api/' + path, {
+  if (__BACKEND__ && body) throw Error('Open the scorer desk to edit.')
+  const endpoint = __BACKEND__ && path === 'state' ? 'public' : path
+  const r = await fetch(__BACKEND__ + '/api/' + endpoint, {
+    credentials: __BACKEND__ ? 'omit' : 'same-origin',
     ...(body
       ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
       : {}),
     cache: 'no-store',
-    signal: AbortSignal.timeout(8500),
+    signal: AbortSignal.timeout(body ? 20000 : 80000),
   })
   const d = await r.json()
   if (!r.ok) throw Object.assign(new Error(d.error || 'Unable to save'), { status: r.status })
@@ -31,6 +34,7 @@ export function useLive() {
     retrySync = useRef(false),
     socket = useRef()
   const [connected, online] = useState(__PRACTICE__),
+    [latency, setLatency] = useState(''),
     [admin, auth] = useState(__PRACTICE__),
     [error, alert] = useState(''),
     [pending, busy] = useState(false),
@@ -84,7 +88,11 @@ export function useLive() {
         const m = get(s.matches, p.command.id),
           i = score(s, m).i,
           h = i.history.at(-1)
-        if (h.bursts.length) show({ id: m.id, key: p.key, bursts: h.bursts })
+        show(
+          h.bursts.length
+            ? { id: m.id, key: p.key, bursts: h.bursts, ball: h, bat: i.bat, field: i.field }
+            : null,
+        )
       } else show(null)
     } catch (err) {
       if (__PRACTICE__) throw err
@@ -102,14 +110,22 @@ export function useLive() {
       window.addEventListener('storage', change)
       return () => window.removeEventListener('storage', change)
     }
-    const s = (socket.current = io({ transports: ['websocket', 'polling'], tryAllTransports: true }))
+    const s = (socket.current = io(__BACKEND__ || location.origin, {
+      transports: ['websocket', 'polling'],
+      tryAllTransports: true,
+    }))
     sync()
     s.on('revision', (rev) => {
-      if (syncing.current && rev !== ref.current?.revision) retrySync.current = true
+      if (syncing.current) {
+        if (ref.current && rev !== ref.current.revision) retrySync.current = true
+      } else if (__BACKEND__ && rev === ref.current?.revision) online(true)
       else sync()
     })
     s.on('change', receive)
-    s.on('disconnect', () => online(false))
+    s.on('disconnect', () => {
+      online(false)
+      setLatency('')
+    })
     const resume = () => {
       if (!document.hidden) sync()
     }
@@ -125,9 +141,26 @@ export function useLive() {
   }, [])
   useEffect(() => {
     if (!flash) return
-    const timer = setTimeout(() => show(null), 1950)
+    const timer = setTimeout(() => show(null), 2500)
     return () => clearTimeout(timer)
   }, [flash])
+  async function probe() {
+    if (!socket.current?.connected || latency === 'Testing…') return
+    setLatency('Testing…')
+    const samples = []
+    try {
+      for (let n = 0; n < 5; n++) {
+        if (n) await new Promise((resolve) => setTimeout(resolve, 250))
+        const start = performance.now()
+        await socket.current.timeout(3500).emitWithAck('latency')
+        samples.push(performance.now() - start)
+      }
+      samples.sort((a, b) => a - b)
+      setLatency(Math.round(samples[2]) + ' ms round trip')
+    } catch {
+      setLatency('Test failed · Retry')
+    }
+  }
   async function run(c) {
     if (lock.current) return false
     lock.current = true
@@ -163,6 +196,8 @@ export function useLive() {
   return {
     t,
     connected,
+    latency,
+    probe,
     admin,
     error,
     alert,

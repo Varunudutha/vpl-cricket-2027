@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { X, Radio } from 'lucide-react'
 import { get, person, rate, ov, legal } from '../shared/engine.js'
 export const ErrorContext = React.createContext('')
@@ -29,14 +29,19 @@ export function Mark() {
     </div>
   )
 }
+export const CrestMap = React.createContext(new Map())
 export function Crest({ team, size = 36 }) {
+  const crests = React.useContext(CrestMap)
   const style = { width: size, height: size, '--team': team.color }
-  if (team.logo?.startsWith('data:'))
-    return <img className="crest object-contain" src={team.logo} alt="" style={style} />
+  const name = team.logo || crests.get(team.id) || 'eagle'
+  const custom = name.startsWith('data:')
   return (
-    <span aria-hidden className={'crest ' + (team.logo || 'mono')} style={style}>
-      {!team.logo && team.code}
-    </span>
+    <img
+      className="crest object-contain"
+      style={style}
+      src={custom ? name : '/teams/' + name + '.webp'}
+      alt={team.name + (custom ? ' crest' : ' · ' + name + ' crest')}
+    />
   )
 }
 export function Status({ status }) {
@@ -286,23 +291,5 @@ export function Figures({ i, full = false }) {
         </table>
       </div>
     </section>
-  )
-}
-export function FX({ flash, id }) {
-  return (
-    <AnimatePresence>
-      {flash?.id === id && (
-        <motion.div
-          className={'fx ' + (flash.bursts.includes('WICKET') ? 'wkt' : '')}
-          key={flash.key}
-          initial={{ opacity: 0, x: '-25%' }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: '20%' }}
-          transition={{ duration: 0.25 }}
-        >
-          {flash.bursts.join(' • ')}
-        </motion.div>
-      )}
-    </AnimatePresence>
   )
 }

@@ -4,23 +4,42 @@ The runtime definitions in shared/schema.js and transition checks in shared/engi
 
 ## Persistence and wire format
 
-One SQLite file contains two tables. The tournament JSON is the current snapshot. The ordered journal records each accepted edit, including undo and the outcome of a random draw. No spectator credentials or password appear in the snapshot. Every squad name, match event and configured YouTube ID is readable from the public endpoint, including a saved video ID when the player is hidden. Use public display names and stream identifiers only.
+The hosted service uses PostgreSQL. It holds a current in-memory state on one Render instance and validates each edit against its revision. A database uniqueness constraint rejects a second commit at the same revision or with the same edit key. The server sends updates only after the database confirms the write.
+
+```sql
+CREATE TABLE vpl_checkpoint (
+  id smallint PRIMARY KEY CHECK (id = 1),
+  revision integer NOT NULL,
+  data jsonb NOT NULL
+);
+CREATE TABLE vpl_journal (
+  revision integer PRIMARY KEY,
+  edit_key uuid UNIQUE NOT NULL,
+  saved_at timestamptz NOT NULL DEFAULT now(),
+  command jsonb NOT NULL
+);
+```
+
+A fresh installation writes the initial tournament to the single checkpoint row. A structural command such as a draw writes the full state and the journal entry in one SQL statement. Ball events, undo and video commands normally append only the command. Revision multiples of 60 refresh the checkpoint. On restart, the app reads the checkpoint and subsequent commands together, validates the snapshot and replays the contiguous suffix. The random draw is recovered exactly from its saved state. For the current revision read /api/health or the scorebook export. The checkpoint alone can be up to 59 edits behind. Recovery from a portable backup starts a new journal at the next revision.
+
+Local SQLite installations use two tables. The tournament JSON is the current snapshot. The ordered journal records each accepted edit, including undo and the outcome of a random draw. No spectator credentials or password appear in the snapshot. Every squad name, match event and configured YouTube ID is readable from the public endpoint, including a saved video ID when the player is hidden. Use public display names and stream identifiers only.
 
 ```sql
 CREATE TABLE state (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
 CREATE TABLE journal (revision INTEGER PRIMARY KEY, key TEXT UNIQUE, time INTEGER, command TEXT NOT NULL);
 ```
 
-The server uses WAL, synchronous FULL and a single write transaction per edit. The client supplies the revision it has seen and a UUID per intended change. An accepted command increments revision. Repeating its UUID returns a duplicate acknowledgement. A new command against an older revision returns HTTP 409. The score is computed on the server before saving. Socket.IO emits change only after commit. Ball, undo and stream edits carry a small command. Structural edits carry a replacement snapshot. Every client fetches the current snapshot on reconnect or a revision gap.
+The local SQLite server uses WAL, synchronous FULL and a single write transaction per edit. The client supplies the revision it has seen and a UUID per intended change. An accepted command increments revision. Repeating its UUID returns a duplicate acknowledgement. A new command against an older revision returns HTTP 409. The score is computed on the server before saving. Socket.IO emits change only after commit. Ball, undo and stream edits carry a small command. Structural edits carry a replacement snapshot. Every client fetches the current snapshot on reconnect or a revision gap.
 
 | Path | Access and contract |
 | --- | --- |
+| GET /api/public | Anonymous cross-origin snapshot. Always returns admin false. |
 | GET /api/state | Anonymous. Returns state and an admin boolean for the requesting session. |
 | GET /api/health | Anonymous. Returns ok and revision. |
 | POST /api/login | JSON password. On success issues an HttpOnly SameSite=Strict session cookie, Secure for HTTPS. Ten failed attempts per IP in ten minutes. |
 | POST /api/logout | Empty JSON object. Revokes the session. |
 | POST /api/command | Authenticated. Body follows request.schema.json. Commands include title, team, removeTeam, fixture, cancel, draw, event, undo, video and clearDemo. |
-| GET /api/export | Authenticated. Downloads the portable JSON snapshot. The audit journal remains in SQLite. |
+| GET /api/export | Authenticated. Downloads the portable JSON snapshot. The audit journal stays in the source database. |
 
 All writes require the exact configured Origin and application/json. The scorer password is read only by the server. Session tokens expire after 12 hours or a service restart. Use a single trusted ground scorer at a time.
 

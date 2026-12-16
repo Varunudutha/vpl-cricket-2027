@@ -3,11 +3,11 @@
 **January 2027 · Village Premier League**  
 Ground scorer, organiser and streaming operator
 
-Use the **private practice site** to learn the buttons. For tournament play, install the Node application below. Everyone in the village can open its public match links without an account. Only the person with the scorer password can change the tournament.
+[Open the public match centre](https://vpl-cricket-2027.vercel.app/) or [sign in to the scorer desk](https://vpl-cricket-2027.onrender.com/admin). For the scorer password see section 2. Anyone with the public link can view the scorebook without an account. Rehearse locally to avoid publishing test scores.
 
 ## 1. Rehearse locally
 
-1. Install [Node.js 24 LTS](https://nodejs.org/en/download) and extract Village-Cricket-2027.zip. Open PowerShell or Terminal in the folder containing package.json.
+1. Install [Node.js 24 LTS](https://nodejs.org/en/download) and extract VPL-Free.zip. Open PowerShell or Terminal in the folder containing package.json.
 2. Run the commands below one line at a time. Keep the password printed by setup private. On Windows, use npm.cmd if PowerShell blocks npm.ps1.
 
 ```sh
@@ -23,33 +23,30 @@ npm start
 
 **Localhost works only on the computer running the server.** The public link comes from the next step. Never share your scorer password, .env, YouTube stream key or database.
 
-## 2. Deploy on Render
+## 2. Use the live deployment
 
-The included Blueprint deploys one Node web service in Singapore with a 1 GB persistent disk. No separate Vercel project, Firebase account or paid video server is required. The small paid instance and disk are about **US$7.25 per month** at the listed rates checked on 16 December 2026, before any taxes, workspace charges or excess traffic. Confirm the estimate in your dashboard. The free web service sleeps and lacks the persistent disk this installation needs. Use the local setup for free rehearsals.
-
-1. Create an empty private repository in [GitHub](https://github.com/new). Keep the supplied .gitignore file. Commit the extracted project at the repository root with package.json and render.yaml side by side. Use GitHub Desktop or Git. Before pushing, check that .env, data, node_modules and backups are excluded.
-2. Sign in to [Render](https://dashboard.render.com/). Choose **New → Blueprint**, connect that repository and select the branch with render.yaml.
-3. Review the service plan, region and persistent disk. Supply a unique randomly generated **ADMIN_PASSWORD** of 20 or more characters when prompted. Keep the secret in Render and a password manager. The shipped configuration sets DEMO_SEED to 0 and stores the database at /var/data/vpl.db.
-4. Review any charges and deploy. Render runs npm ci --include=dev, the production build, and the test suite. The start command is npm start. The service reads Render’s external HTTPS URL automatically. If using a custom domain, set PUBLIC_ORIGIN to that exact HTTPS origin without a trailing slash and use that address consistently.
-5. Open the assigned HTTPS address with /api/health appended and confirm that ok is true. Then open /admin and sign in. Open the base URL from another phone on mobile data. It should show fixtures or the tournament welcome screen without requiring an account.
-6. During a rehearsal before registration, test a new service with DEMO_SEED=1 only if the disk is still empty. To clear the sample from that service, first change DEMO_SEED back to 0, restart, sign in, and choose **Setup → Clear practice tournament**. This removes every edit made in that sample. Never mix sample and real registrations.
-7. After setup, download a backup. Restart the service before the event and verify the fixtures remain. A restart ends scorer sessions. Leave automatic deployments off during play and avoid scaling to multiple instances.
-
-If the Blueprint is unavailable, create a Node web service manually with the same settings.
-
-| Setting | Value |
+| Role | Address |
 | --- | --- |
-| Runtime and region | Node 24.24.0, Singapore |
-| Build | npm ci --include=dev && npm run build && npm test |
-| Start | npm start |
-| Health path | /api/health |
-| Disk | 1 GB mounted at /var/data |
-| DB_FILE | /var/data/vpl.db |
-| TRUST_PROXY | 1 for this Render setup |
-| DEMO_SEED | 0 |
-| ADMIN_PASSWORD | Your unique private password |
+| Spectators | [Vercel match centre](https://vpl-cricket-2027.vercel.app/) |
+| Scoring and setup | [Scorer desk on Render](https://vpl-cricket-2027.onrender.com/admin) |
+| Alternative public address | [Match centre on Render](https://vpl-cricket-2027.onrender.com/) |
+| Health | [Server status and current revision](https://vpl-cricket-2027.onrender.com/api/health) |
 
-[Render pricing](https://render.com/pricing) · [Persistent disks](https://render.com/docs/disks) · [Free-service limitations](https://render.com/docs/free) · [WebSockets](https://render.com/docs/websocket) · [Blueprint settings](https://render.com/docs/blueprint-spec)
+**Start here.** Sign in at the [Render dashboard](https://dashboard.render.com/). Open **vpl-cricket-2027 → Environment**. Copy ADMIN_PASSWORD privately to your password manager. To change it, edit its value, save and deploy. Allow the service to return to Live. Give access only to the trusted scorer. Never share the Environment screen. Leave DATABASE_URL and VPL_CODE_PATCH unchanged. The public site is initially empty so that fictional results never enter the standings.
+
+Render and Neon run in Singapore. Static files are delivered through Vercel. Scores go straight from Render to phones over Socket.IO. The scorer opens on Render to keep its secure session cookie on that site. Both public addresses use the same database and server. Both depend on the same live service.
+
+**Free hosting limits.** Use Vercel Hobby only for an eligible personal, non-commercial project. Check Render's shared workspace hours, build minutes and bandwidth, Vercel usage, and Neon compute, storage and data transfer before the event. Render Free sleeps after 15 minutes without traffic and a cold start can take about a minute. Open the desk and spectator page well before the toss and again after long breaks. Use Test connection in the footer on each carrier. The number is the median of five socket round trips. Recording a delivery adds storage and screen processing time. For an end-to-end check, film the scorer tapping and a second phone updating in the same shot, then compare the frames. Keep a paper scorebook in case of service or network interruptions.
+
+### Rebuild on the same free plans
+
+1. Use the full source release with server/storage.js and vercel.json. Only commit the source, keeping all credentials, local databases, backups and .env files private. See DEPLOYMENT.md for the current deployment method. Use existing resources when updating.
+2. In [Neon](https://console.neon.tech/) choose Free and create a PostgreSQL project in AWS Singapore. In Connect choose the direct connection and copy its TLS connection string to Render's private DATABASE_URL setting. Never store it in Vercel. A new database starts blank. Keep DEMO_SEED at 0.
+3. Choose a single [Render](https://dashboard.render.com/) Free Node web service in Singapore or import the included render.yaml Blueprint. Use the updated source branch. Set NODE_VERSION to 24.24.0, TRUST_PROXY to 1 and ADMIN_PASSWORD to a unique random secret of at least 20 characters. Do not add a disk. Leave PUBLIC_ORIGIN unset for the default Render address. Set the build command to `npm ci --include=dev && npm run build && npm test`, the start command to `npm start` and the health check to /api/health. Disable auto-deploy for match day. Verify the service status, then visit /api/public.
+4. In [Vercel](https://vercel.com/dashboard) use an eligible Hobby team, import the updated repository or connect the existing project, choose Node 24 and the Vite framework. Set VITE_RENDER_URL to the Render HTTPS origin. Use `npm ci --include=dev`, `npm run build:public` and the dist directory. Deploy to production. Confirm the public domain works in a signed-out browser. The first release used a direct static upload, so changing GitHub alone will not update it.
+5. Verify two phones plus the OBS source. Back up registrations. Check that they remain after a service restart. Sign in again after every restart. Use a separate database for practice.
+
+[Render Free](https://render.com/docs/free) · [Neon plans](https://neon.com/pricing) · [Vercel Hobby](https://vercel.com/docs/plans/hobby) · [WebSockets](https://render.com/docs/websocket)
 
 ## 3. Register teams and draw fixtures
 
@@ -96,7 +93,7 @@ For an on-video score graphic, send the phone camera into OBS first. OBS combine
 
 ## 7. Run a final field test
 
-- **One week before** confirm hosting costs, the public URL, disk persistence, channel eligibility, camera and power. Check match rules and captain names.
+- **One week before** confirm hosting costs, the public URL, database persistence, channel eligibility, camera and power. Check match rules and captain names.
 - **One day before** complete an unlisted stream. On separate mobile networks open the scorer, two spectator views and the OBS source. Film the scorer tap and spectator displays together at 60 fps. A 300 ms delay is 18 frames. Try 30 balls and check the slowest results. Record delays separately from YouTube video lag.
 - **One hour before** sign in again for a fresh 12-hour session, charge phones, lock the OBS sources, silence notifications, check upload stability, pack a spare hotspot and prepare the paper scorebook. Verify the first fixture link and the stream preview.
 - **After each match** use Setup → Download backup. Keep each snapshot under a distinct date and match name. Record any tiebreak ruling separately.
@@ -109,4 +106,12 @@ Keep the original database untouched. Stop scoring. Download the newest export a
 npm run restore -- vpl-backup.json data/recovered.db
 ```
 
-The script checks the snapshot and replays the matches. It refuses to overwrite any database. Set DB_FILE to the recovered file, restart and inspect the scorecard. On Render, use a new path under /var/data and the same restore script from a shell with the backup available. Set the service environment to that new absolute path and restart. Only resume scoring after checking the active ends, bowler and last confirmed delivery. A portable export contains the active scorebook. A disk backup also preserves the edit journal.
+The command above creates a new local SQLite file. To use it for local inspection, stop the local server, unset DATABASE_URL, set DB_FILE to the recovered file and restart. The local file is independent of the live tournament.
+
+**Recover the hosted tournament.** Pause scoring. Keep the original database intact. Create a fresh empty PostgreSQL database in the same Neon project. In a trusted local terminal, set RESTORE_DATABASE_URL to the new direct connection string using a private environment setting. With Node 24 and dependencies installed, run the following command.
+
+```sh
+node scripts/restore-postgres.js vpl-backup.json
+```
+
+The tool checks player IDs, replays the matches and verifies the new snapshot. It refuses to replace a different scorebook. Clear the local recovery secret. Once the printed revision matches the export, change only DATABASE_URL in Render to point to the new database and deploy. Verify active ends, bowler, score and last delivery before resuming. Enter any subsequent deliveries from the paper record. Keep the original journal in the old database. A portable snapshot contains only the active tournament.

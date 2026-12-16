@@ -128,7 +128,7 @@ export function Fixtures({ t, scores, open }) {
       ) : tab === 'Chitti draw' ? (
         <DrawResults t={t} />
       ) : (
-        <div className="bracket">
+        <div className="bracket premium-bracket">
           {stages.slice(1).map((stage, k) => {
             const group = list.filter((m) => m.stage === stage)
             return (
@@ -200,7 +200,7 @@ export function Standings({ t, scores }) {
             .sort((a, b) => b[key] - a[key])
             .slice(0, 10)
           return (
-            <section className="card" key={key}>
+            <section className="card cap-card" key={key} style={{ '--cap': color }}>
               <div className="row inset">
                 <h3 style={{ color }}>
                   <Trophy size={18} />
@@ -208,12 +208,23 @@ export function Standings({ t, scores }) {
                 </h3>
                 <small>{key === 'mvp' ? 'Points' : key}</small>
               </div>
-              {leaders.map((p, j) => {
+              {leaders.length > 0 && (
+                <div className="cap-leader">
+                  <Crest team={get(t.teams, leaders[0].team)} size={62} />
+                  <div>
+                    <small>LEADER</small>
+                    <h2>{person(get(t.teams, leaders[0].team), leaders[0].player)}</h2>
+                  </div>
+                  <strong>{leaders[0][key]}</strong>
+                </div>
+              )}
+              {leaders.slice(1).map((p, j) => {
                 const tm = get(t.teams, p.team)
                 return (
                   <div className="row squad" key={p.player}>
                     <span>
-                      {person(tm, p.player)} <small className="inline">{tm.code}</small>
+                      <span className="rank">{j + 2}</span> {person(tm, p.player)}{' '}
+                      <small className="inline">{tm.code}</small>
                     </span>
                     <b style={{ color }}>{p[key]}</b>
                   </div>
@@ -225,8 +236,8 @@ export function Standings({ t, scores }) {
         })}
       </div>
       <small>
-        Live awards include matches in progress. MVP awards 1 point per run, 25 per wicket and 10 per
-        catch, stumping or run out.
+        Live awards include matches in progress. MVP awards 1 point per run, 25 per wicket and 10 per catch,
+        stumping or run out.
       </small>
     </div>
   )
