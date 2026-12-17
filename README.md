@@ -27,7 +27,7 @@ Read **Match-Day-Guide.html** for hosting, YouTube, OBS, rules and recovery. See
 | index.html, vite.config.js, package.json, package-lock.json | React entry, Tailwind build and locked dependency tree |
 | src/main.jsx, src/live.js | Navigation, public routes, local last-known view, ordered socket updates and scorer session |
 | src/Match.jsx, src/ui.jsx, src/style.css | Live card, video player, charts, scorecards, commentary, WhatsApp text, overlay and motion graphics |
-| src/Tournament.jsx, src/Admin.jsx, src/Scorer.jsx | Tournament views, team and fixture editor, draw, scoring controls and broadcast settings |
+| src/Tournament.jsx, src/Admin.jsx, src/Scorer.jsx | Tournament views, squad management, manual fixtures, scoring controls and broadcast settings |
 | shared/engine.js, shared/schema.js | Authoritative transition rules, replay, standings, stat rollups and runtime validation |
 | shared/commentary.js, shared/demo.js | Factual play descriptions and fictional fixtures generated as delivery histories |
 | server/index.js, server/storage.js | HTTP routes, authentication, PostgreSQL and SQLite transactions and Socket.IO fan-out |

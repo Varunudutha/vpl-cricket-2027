@@ -1,3 +1,4 @@
+import { autoCrests, nextCrest } from './mascots.js'
 import { command, outs } from './schema.js'
 export const uid = () => crypto.randomUUID()
 export const blank = () => ({
@@ -43,11 +44,7 @@ export function youtubeID(s) {
     if (host === 'youtu.be') key = route
     if (['youtube.com', 'youtube-nocookie.com'].includes(host))
       key =
-        route === 'watch'
-          ? u.searchParams.get('v')
-          : ['live', 'embed', 'shorts'].includes(route)
-            ? id
-            : ''
+        route === 'watch' ? u.searchParams.get('v') : ['live', 'embed', 'shorts'].includes(route) ? id : ''
     return key && re.test(key) ? key : ''
   } catch {
     return ''
@@ -62,10 +59,7 @@ export function possible(i, e) {
 export const fieldRequired = (k) => ['Caught', 'Stumped', 'Run Out'].includes(k)
 export function incoming(i, e) {
   return (
-    !!e.out &&
-    i.wickets < 9 &&
-    i.legal + +legal(e) < i.limit &&
-    (!i.target || i.runs + total(e) < i.target)
+    !!e.out && i.wickets < 9 && i.legal + +legal(e) < i.limit && (!i.target || i.runs + total(e) < i.target)
   )
 }
 export function openInnings(state, m, s, bat, field, prev) {
@@ -270,9 +264,7 @@ export function score(t, m) {
         'Check the batting team and innings.',
       )
       check([m.a, m.b].includes(e.bat), 'Team missing.')
-      innings.push(
-        openInnings(t, m, e, get(t.teams, e.bat), get(t.teams, e.bat === m.a ? m.b : m.a), prev),
-      )
+      innings.push(openInnings(t, m, e, get(t.teams, e.bat), get(t.teams, e.bat === m.a ? m.b : m.a), prev))
     } else play(prev, e)
   }
   const i = innings.at(-1),
@@ -305,6 +297,17 @@ export function shuffle(ids) {
   }
   return list
 }
+// Scorecards resolve player IDs against the current squad. Never drop a past or current XI.
+export function protectedPlayers(t, id) {
+  const ids = new Set()
+  for (const m of t.matches) {
+    if (m.a !== id && m.b !== id) continue
+    for (const event of m.events) {
+      if (event.type === 'start') for (const player of event[m.a === id ? 'xiA' : 'xiB']) ids.add(player)
+    }
+  }
+  return ids
+}
 export function apply(source, input) {
   const validation = command.safeParse(input)
   if (!validation.success) {
@@ -315,8 +318,7 @@ export function apply(source, input) {
     t = structuredClone(source),
     m = get(t.matches, c.id)
   const teamExists = (id) => !!get(t.teams, id)
-  const plays = (id, active = false) =>
-    t.matches.some((x) => (!active || x.events.length) && [x.a, x.b].includes(id))
+  const hasPlayed = (id) => t.matches.some((x) => x.events.length && [x.a, x.b].includes(id))
   switch (c.op) {
     case 'title':
       t.title = c.title
@@ -324,7 +326,7 @@ export function apply(source, input) {
     case 'team': {
       const obj = c.team
       const rest = t.teams.filter((x) => x.id !== obj.id)
-      check(!plays(obj.id, true), 'The squad is locked once a match starts.')
+      check(!hasPlayed(obj.id), 'The squad is locked once a match starts.')
       check(rest.length < 8, 'Up to eight teams.')
       check(
         !rest.some((x) => x.code === obj.code || x.name.toLowerCase() === obj.name.toLowerCase()),
@@ -334,17 +336,45 @@ export function apply(source, input) {
         !rest.some((x) => x.players.some((p) => get(obj.players, p.id))),
         'This player ID is in another team.',
       )
+      const auto = autoCrests(t.teams)
+      if (!obj.logo) obj.logo = nextCrest(t.teams, obj)
+      check(
+        !rest.some((x) => (auto.get(x.id) || x.logo) === obj.logo),
+        'Another team uses this crest. Choose automatic or upload a different logo.',
+      )
       if (teamExists(obj.id)) Object.assign(get(t.teams, obj.id), obj)
       else t.teams.push(obj)
       break
     }
-    case 'removeTeam':
+    case 'removeReserve': {
+      const team = get(t.teams, c.id)
+      check(team && get(team.players, c.player), 'No such player in this squad.')
+      check(!protectedPlayers(t, c.id).has(c.player), 'This player is part of a recorded playing XI.')
+      check(![team.captain, team.keeper].includes(c.player), 'Choose a new captain or keeper first.')
+      check(team.players.length > 11, 'The squad must have at least 11 players.')
+      team.players = team.players.filter((p) => p.id !== c.player)
+      break
+    }
+    case 'removeTeam': {
+      check(teamExists(c.id), 'No such team.')
+      const linked = t.matches.filter((match) => match.a === c.id || match.b === c.id)
       check(
-        teamExists(c.id) && !plays(c.id) && !t.draw?.order.includes(c.id),
-        'A team in a fixture or draw cannot be removed.',
+        !linked.some((match) => match.events.length),
+        'This team is protected by an active or completed match.',
       )
+      const approved = c.fixtures || []
+      check(
+        linked.length === approved.length && linked.every((match) => approved.includes(match.id)),
+        'Review the linked fixtures before deleting this team.',
+      )
+      if (t.draw?.order.includes(c.id)) {
+        // A legacy draw references this team. Keep every other fixture and its history.
+        t.draw = null
+      }
+      t.matches = t.matches.filter((match) => !approved.includes(match.id))
       t.teams = t.teams.filter((x) => x.id !== c.id)
       break
+    }
     case 'fixture': {
       const f = c.fixture,
         old = get(t.matches, f.id)
@@ -465,9 +495,7 @@ export function metrics(t, scored = t.matches.map((m) => score(t, m))) {
         for (const k of ['legal', 'conceded', 'maidens', 'wickets']) line(p.id)[k] += p[k]
       for (const h of i.history)
         if (h.fielder)
-          line(h.fielder)[
-            h.out === 'Run Out' ? 'runOuts' : h.out === 'Caught' ? 'catches' : 'stumpings'
-          ]++
+          line(h.fielder)[h.out === 'Run Out' ? 'runOuts' : h.out === 'Caught' ? 'catches' : 'stumpings']++
       if (!done) continue
       const a = get(table, i.bat.id),
         b = get(table, i.field.id)

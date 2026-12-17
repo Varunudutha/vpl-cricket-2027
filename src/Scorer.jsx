@@ -403,7 +403,10 @@ export function Broadcast({ m, run, alert }) {
         <small>Use an embeddable public or unlisted video. Never enter a stream key.</small>
       </div>
       <div className="card inset stack">
-        <h2>Broadcast overlay</h2>
+        <h2>OBS overlay</h2>
+        <small>
+          Copy this match’s link into a Browser Source in OBS. Set width to 1920 and height to 1080.
+        </small>
         <Field
           label="OBS Browser Source · 1920 × 1080"
           readOnly
@@ -432,7 +435,7 @@ export function Broadcast({ m, run, alert }) {
         </div>
         <small>
           {__PRACTICE__
-            ? 'Preview works in a tab on this device. Use your deployed Node URL for OBS.'
+            ? 'Practice mode only. Use the live scorer for the broadcast link.'
             : 'The transparent score bug appears after the innings starts. Video can be off.'}
         </small>
       </div>

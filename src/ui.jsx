@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
+import { publicLink } from './links.js'
 import { X, Radio } from 'lucide-react'
 import { get, person, rate, ov, legal } from '../shared/engine.js'
 export const ErrorContext = React.createContext('')
@@ -12,8 +13,7 @@ export const date = (x) =>
     hour: 'numeric',
     minute: '2-digit',
   })
-export const link = (id, kind = 'match') =>
-  location.origin + (__PRACTICE__ ? '/?' + kind + '=' : '/' + kind + '/') + id
+export const link = (id, kind = 'match') => publicLink(location.origin, id, kind, __PRACTICE__)
 export function Mark() {
   return (
     <div className="logo" aria-label="VPL 2027">
@@ -30,10 +30,10 @@ export function Mark() {
   )
 }
 export const CrestMap = React.createContext(new Map())
-export function Crest({ team, size = 36 }) {
+export function Crest({ team, size = 36, override }) {
   const crests = React.useContext(CrestMap)
   const style = { width: size, height: size, '--team': team.color }
-  const name = team.logo || crests.get(team.id) || 'eagle'
+  const name = override || crests.get(team.id) || team.logo || 'eagle'
   const custom = name.startsWith('data:')
   return (
     <img

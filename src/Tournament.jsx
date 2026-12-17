@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { motion } from 'framer-motion'
 import { Trophy } from 'lucide-react'
 import { person, get, metrics, ov } from '../shared/engine.js'
 import { stages } from '../shared/schema.js'
@@ -39,37 +38,6 @@ export function Squads({ teams, m }) {
         )
       })}
     </div>
-  )
-}
-export function DrawResults({ t, animate = false }) {
-  const d = t.draw
-  if (!d) return <p className="help">The Chitti draw has not taken place.</p>
-  return (
-    <section className="stack">
-      <h2>Chitti draw</h2>
-      {d.matches.map((id, j) => {
-        const a = get(t.teams, d.order[2 * j]),
-          b = get(t.teams, d.order[2 * j + 1])
-        return (
-          <motion.div
-            key={id}
-            className="drawrow card"
-            initial={animate ? { scale: 0.8, opacity: 0 } : false}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: j * 0.75 }}
-          >
-            <small>QF {j + 1}</small>
-            <span>{a.name}</span>
-            <Crest team={a} />
-            <i>vs</i>
-            <Crest team={b} />
-            <span>{b.name}</span>
-          </motion.div>
-        )
-      })}
-      {d.bye && <b className="gold">Bye to semifinal · {get(t.teams, d.bye).name}</b>}
-      <small>Original draw · The fixture list reflects any changes by the organiser.</small>
-    </section>
   )
 }
 export function MatchTile({ t, m, s, open }) {
@@ -112,7 +80,7 @@ export function Fixtures({ t, scores, open }) {
   return (
     <div className="stack">
       <h1>Fixtures & results</h1>
-      <Tabs items={['Matches', 'Bracket', 'Chitti draw']} value={tab} onChange={set} />
+      <Tabs items={['Matches', 'Bracket']} value={tab} onChange={set} />
       {tab === 'Matches' ? (
         ['Live', 'Innings break', 'Scheduled', 'Complete'].map((label) => {
           const group = list.filter((m) => scores[m.id].status === label)
@@ -125,8 +93,6 @@ export function Fixtures({ t, scores, open }) {
             )
           )
         })
-      ) : tab === 'Chitti draw' ? (
-        <DrawResults t={t} />
       ) : (
         <div className="bracket premium-bracket">
           {stages.slice(1).map((stage, k) => {

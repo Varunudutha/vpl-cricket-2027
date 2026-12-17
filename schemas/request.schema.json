@@ -75,7 +75,13 @@
                       "type": "string",
                       "enum": [
                         "tiger",
-                        "eagle"
+                        "eagle",
+                        "lion",
+                        "cobra",
+                        "bull",
+                        "wolf",
+                        "elephant",
+                        "phoenix"
                       ]
                     },
                     {
@@ -158,11 +164,41 @@
             "id": {
               "type": "string",
               "pattern": "^[a-zA-Z0-9-]{1,64}$"
+            },
+            "fixtures": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9-]{1,64}$"
+              }
             }
           },
           "required": [
             "op",
             "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "removeReserve"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9-]{1,64}$"
+            },
+            "player": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9-]{1,64}$"
+            }
+          },
+          "required": [
+            "op",
+            "id",
+            "player"
           ],
           "additionalProperties": false
         },

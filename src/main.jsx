@@ -8,7 +8,7 @@ import './style.css'
 import './premium.css'
 import './glass.css'
 import './broadcast.css'
-import { autoCrests } from './mascots.js'
+import { autoCrests } from '../shared/mascots.js'
 import { FX } from './Broadcast.jsx'
 import { score, get } from '../shared/engine.js'
 import { useLive } from './live.js'
@@ -99,7 +99,8 @@ function App() {
     open,
     run: (c) => {
       if (m && ['event', 'undo'].includes(c.op)) select(m.id)
-      if (['clearDemo', 'cancel'].includes(c.op)) select('')
+      if (['clearDemo', 'cancel'].includes(c.op) || (c.op === 'removeTeam' && c.fixtures?.includes(m?.id)))
+        select('')
       return live.run(c)
     },
   }

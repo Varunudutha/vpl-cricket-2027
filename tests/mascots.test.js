@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { autoCrests, mascots } from '../src/mascots.js'
+import { autoCrests, mascots } from '../shared/mascots.js'
 test('Team colours select distinct crests without changing records', () => {
   const teams = Array.from({ length: 8 }, (_, id) =>
     Object.freeze({ id, logo: '', color: id ? '#06b6d4' : '#ff4000' }),

@@ -38,7 +38,7 @@ The local SQLite server uses WAL, synchronous FULL and a single write transactio
 | GET /api/health | Anonymous. Returns ok and revision. |
 | POST /api/login | JSON password. On success issues an HttpOnly SameSite=Strict session cookie, Secure for HTTPS. Ten failed attempts per IP in ten minutes. |
 | POST /api/logout | Empty JSON object. Revokes the session. |
-| POST /api/command | Authenticated. Body follows request.schema.json. Commands include title, team, removeTeam, fixture, cancel, draw, event, undo, video and clearDemo. |
+| POST /api/command | Authenticated. Body follows request.schema.json. Commands include title, team, removeTeam, removeReserve, fixture, cancel, draw, event, undo, video and clearDemo. |
 | GET /api/export | Authenticated. Downloads the portable JSON snapshot. The audit journal stays in the source database. |
 
 All writes require the exact configured Origin and application/json. The scorer password is read only by the server. Session tokens expire after 12 hours or a service restart. Use a single trusted ground scorer at a time.
@@ -48,7 +48,7 @@ All writes require the exact configured Origin and application/json. The scorer 
 An ID is a 1–64 character alphanumeric or hyphen string, excluding Object prototype keys. New registrations use UUIDs. Players retain their ID when edited. Both sides supply 11 unique participants selected from 11–15 registered players. The captain and designated keeper must be included. The keeper designation is separate from the preferred playing role.
 
 - Tournament contains title, revision, demo, teams, matches and nullable draw. The draw stores order, matches (fixture IDs), bye (team ID or null) and at (Unix milliseconds).
-- A team contains id, name, uppercase code of 2–5 letters or digits, ward, hex color, logo, players, captain and keeper. The logo is an empty string, built-in tiger or eagle key, or a PNG, JPEG or WebP data URL of at most 45,000 characters.
+- A team contains id, name, uppercase code of 2–5 letters or digits, ward, hex color, logo, players, captain and keeper. The logo is an empty string, one of eight built-in crest keys (tiger, eagle, lion, cobra, bull, wolf, elephant and phoenix), or a PNG, JPEG or WebP data URL of at most 45,000 characters.
 - A player contains id, name and role. Roles are Batter, Bowler, All-Rounder or WK.
 - A match contains id, a, b, stage, overs, venue, when, events and video. Team references a and b remain fixed after play starts. Stages are League, Quarterfinal, Semifinal or Final. Overs per side are an integer from 1 through 50. The local timestamp uses YYYY-MM-DDTHH:mm in Asia/Kolkata. Video contains on and youtube, an 11-character ID or an empty string while disabled.
 - Every match has its own ordered active event array. The event index plus match ID identifies position in the active scorebook. The journal revision and request UUID identify a permanent edit. Undo removes the most recent active event, so later scoring may reuse a position.
@@ -99,7 +99,8 @@ Each stat line has player and team IDs and nonnegative integer matches, innings,
 - Orange Cap ranks runs and Purple Cap ranks credited wickets. The local MVP formula is runs + 25 × wickets + 10 × (catches + stumpings + runOuts). Fielding points go to the named fielder. Equal award totals retain registration order.
 - All completed fixtures count toward this village table, including knockouts. Win 2, tie 1 each, loss 0. Equal points sort by unrounded NRR. No completed match or no denominator displays a dash. A missing NRR uses zero only for sorting.
 - For every completed innings, effective balls equal the full quota if all ten wickets fell. Otherwise use actual legal balls. A successful chase uses balls actually faced. Sum runs and effective balls across fixtures before dividing. NRR = 6 × total runs scored / total effective balls faced − 6 × total runs conceded / total effective balls bowled. Only the displayed result is rounded to three decimals. For example, 16.3 is 99 balls. A team all out for 120 in 16.3 of a 20-over game is assessed at 120 balls. Conceding 121 in 18.2 (110 balls) gives 6.000 − 6.600 = −0.600.
-- The draw uses Fisher–Yates with cryptographic random integers and rejection sampling. Seven teams produce three quarterfinals and one bye. Eight produce four. The original draw is retained if an unstarted fixture is changed. Later rounds are scheduled manually so the organiser controls pairing, time and venue.
+- removeTeam accepts the team id and an optional fixtures array. The IDs must exactly match its unstarted fixtures. Started teams cannot be removed. removeReserve accepts a team id and player ID in player, and preserves recorded XIs, designated roles and the minimum squad size.
+- Legacy draw records are retained for compatibility. Fixtures are now scheduled manually in the app. The original draw uses Fisher–Yates with cryptographic random integers and rejection sampling. Seven teams produce three quarterfinals and one bye. Eight produce four. The original draw is retained if an unstarted fixture is changed. Later rounds are scheduled manually so the organiser controls pairing, time and venue.
 
 ## Rule boundaries
 

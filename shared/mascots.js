@@ -16,12 +16,25 @@ function distance(a, b) {
   )
 }
 export function autoCrests(teams) {
-  const pool = Object.keys(mascots).filter((name) => !teams.some((team) => team.logo === name))
-  const assigned = new Map()
+  const reserved = new Set()
+  const pending = []
   for (const team of teams) {
-    if (team.logo) continue
+    if (team.logo && !reserved.has(team.logo)) reserved.add(team.logo)
+    else pending.push(team)
+  }
+  const pool = Object.keys(mascots).filter((name) => !reserved.has(name))
+  const assigned = new Map()
+  for (const team of pending) {
     pool.sort((a, b) => distance(team.color, mascots[a]) - distance(team.color, mascots[b]))
     assigned.set(team.id, pool.shift())
   }
   return assigned
+}
+
+export function nextCrest(teams, team) {
+  const current = autoCrests(teams)
+  const rest = teams
+    .filter((t) => t.id !== team.id)
+    .map((t) => ({ ...t, logo: current.get(t.id) || t.logo }))
+  return autoCrests([...rest, { ...team, logo: '' }]).get(team.id)
 }

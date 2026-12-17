@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { mascots } from './mascots.js'
 const id = z
   .string()
   .regex(/^[a-zA-Z0-9-]{1,64}$/)
@@ -19,7 +20,7 @@ export const team = z
     color: z.string().regex(/^#[a-f0-9]{6}$/i),
     logo: z.union([
       z.literal(''),
-      z.enum(['tiger', 'eagle']),
+      z.enum(Object.keys(mascots)),
       z
         .string()
         .max(45000)
@@ -110,7 +111,8 @@ export const stats = z.strictObject({
 export const command = z.discriminatedUnion('op', [
   z.strictObject({ op: kind('title'), title: name }),
   z.strictObject({ op: kind('team'), team }),
-  z.strictObject({ op: kind('removeTeam'), id }),
+  z.strictObject({ op: kind('removeTeam'), id, fixtures: z.array(id).refine(unique).optional() }),
+  z.strictObject({ op: kind('removeReserve'), id, player: id }),
   z.strictObject({ op: kind('fixture'), fixture }),
   z.strictObject({ op: kind('cancel'), id }),
   z.strictObject({ op: kind('draw'), overs, venue: name, when }),

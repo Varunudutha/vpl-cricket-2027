@@ -733,35 +733,6 @@ footer.wrap {
   flex: 1;
   justify-content: space-evenly;
 }
-.drawrow {
-  display: grid;
-  grid-template-columns: auto 1fr auto auto auto 1fr;
-  align-items: center;
-  gap: 12px;
-  padding: 20px;
-  font-weight: 600;
-}
-.drawrow span:nth-child(2) {
-  text-align: right;
-}
-.wheel {
-  margin: 12px auto;
-  display: grid;
-  place-items: center;
-  width: 246px;
-  height: 246px;
-  border-radius: 50%;
-  background: repeating-conic-gradient(#143966 0deg 22.5deg, #164d6b 22.5deg 45deg);
-  border: 5px solid var(--gold);
-  box-shadow: 0 0 40px #167da855;
-}
-.wheel span {
-  position: absolute;
-  font-weight: 700;
-}
-.wheel svg {
-  color: var(--gold);
-}
 .share-text {
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -1305,15 +1276,6 @@ input[type='checkbox'] {
   }
   .desk .stack {
     gap: 12px;
-  }
-  .drawrow {
-    font-size: 0.84rem;
-    padding: 12px;
-    gap: 8px;
-    grid-template-columns: 1fr auto auto auto 1fr;
-  }
-  .drawrow small {
-    display: none;
   }
 }
 @media (max-width: 420px) {

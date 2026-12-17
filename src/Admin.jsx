@@ -1,12 +1,10 @@
-import React, { useEffect, useState } from 'react'
-import { LogOut, Plus, LockKeyhole, Pencil, Trash2, Download, Shuffle } from 'lucide-react'
-import { motion } from 'framer-motion'
-import { get, uid } from '../shared/engine.js'
-import { mascots } from './mascots.js'
+import React, { useState } from 'react'
+import { LogOut, Plus, LockKeyhole, Pencil, Trash2, Download } from 'lucide-react'
+import { get, uid, protectedPlayers } from '../shared/engine.js'
+import { mascots, nextCrest, autoCrests } from '../shared/mascots.js'
 import { stages, roles } from '../shared/schema.js'
 import { Choice, Field, Crest, Tabs, Modal, date } from './ui.jsx'
 import { Scorer, Broadcast } from './Scorer.jsx'
-import { DrawResults } from './Tournament.jsx'
 
 const makePlayer = (n = 11) => ({
   id: uid(),
@@ -42,9 +40,47 @@ async function logoFor(file) {
   if (logo.length > 45000) throw Error('Use a simpler or smaller logo.')
   return logo
 }
-function TeamEditor({ initial, close, run, alert }) {
+function TeamEditor({ initial, close, run, alert, t }) {
   const [v, set] = useState(initial),
     [loading, load] = useState(false)
+  const [originalRevision] = useState(t.revision)
+  const [removed, mark] = useState('')
+  const [replacement, focusReplacement] = useState('')
+  const previewName = v.logo || nextCrest(t.teams, v)
+  const assigned = autoCrests(t.teams)
+  const taken = new Set(t.teams.filter((x) => x.id !== v.id).map((x) => assigned.get(x.id) || x.logo))
+  function deletePlayer(p, index) {
+    const needsReplacement = v.players.length === 11
+    const label = p.name || 'Player ' + (index + 1)
+    if (
+      p.name &&
+      !confirm(
+        'Remove ' +
+          label +
+          ' from this squad? ' +
+          (needsReplacement ? 'Enter a replacement before saving.' : 'Changes apply when you save.'),
+      )
+    )
+      return
+    const players = v.players.slice()
+    const substitute = needsReplacement ? makePlayer(index) : null
+    if (substitute) {
+      substitute.role = p.role
+      players[index] = substitute
+      focusReplacement(substitute.id)
+    } else players.splice(index, 1)
+    patch({
+      players,
+      ...(v.captain === p.id ? { captain: '' } : {}),
+      ...(v.keeper === p.id ? { keeper: '' } : {}),
+    })
+    mark(
+      label +
+        ' removed. ' +
+        (needsReplacement ? 'Enter a replacement to keep 11 players. ' : '') +
+        'Save the squad to confirm.',
+    )
+  }
   const patch = (p) => set((old) => ({ ...old, ...p }))
   const options = v.players.map((p, n) => [p.id, p.name || 'Player ' + (n + 1)])
   return (
@@ -53,6 +89,12 @@ function TeamEditor({ initial, close, run, alert }) {
         className="stack"
         onSubmit={async (e) => {
           e.preventDefault()
+          if (
+            t.revision !== originalRevision &&
+            JSON.stringify(get(t.teams, v.id)) !== JSON.stringify(initial) &&
+            initial.name
+          )
+            return alert('This squad changed. Reopen it before editing.')
           if (await run({ op: 'team', team: v })) close()
         }}
       >
@@ -80,8 +122,8 @@ function TeamEditor({ initial, close, run, alert }) {
             onChange={(e) => patch({ ward: e.target.value })}
           />
         </div>
-        <div className="flex items-center gap-3">
-          <Crest team={v} size={54} />
+        <div className="crest-editor">
+          <Crest team={v} size={54} override={previewName} />
           <Field
             label="Colour"
             type="color"
@@ -104,25 +146,21 @@ function TeamEditor({ initial, close, run, alert }) {
             }}
           />
         </div>
+        <small>
+          {!v.logo
+            ? 'Automatic crest · ' + previewName
+            : 'Selected crest · ' + (v.logo.startsWith('data:') ? 'custom upload' : v.logo)}
+          . Dimmed crests belong to another team.
+        </small>
         <div className="picker" aria-label="Team crests">
           {Object.keys(mascots).map((name) => (
             <button
               type="button"
               key={name}
-              disabled={loading}
+              disabled={loading || taken.has(name)}
+              aria-pressed={previewName === name}
               aria-label={'Use ' + name + ' crest'}
-              onClick={async () => {
-                load(true)
-                try {
-                  const response = await fetch('/teams/' + name + '.webp')
-                  if (!response.ok) throw Error('Crest unavailable')
-                  patch({ logo: await logoFor(await response.blob()) })
-                } catch (err) {
-                  alert(err.message)
-                } finally {
-                  load(false)
-                }
-              }}
+              onClick={() => patch({ logo: name })}
             >
               <img src={'/teams/' + name + '.webp'} alt="" />
             </button>
@@ -134,11 +172,14 @@ function TeamEditor({ initial, close, run, alert }) {
           </button>
         )}
         <h3>Squad · {v.players.length} players</h3>
+        <small>Keep 11–15 players. With 11, deleting a player opens a replacement slot.</small>
+        {removed && <small role="status">{removed}</small>}
         {v.players.map((p, n) => {
           const edit = (o) => patch({ players: v.players.map((q) => (p.id === q.id ? { ...q, ...o } : q)) })
           return (
             <div className="playeredit" key={p.id}>
               <input
+                autoFocus={p.id === replacement}
                 aria-label={'Player ' + (n + 1)}
                 required
                 maxLength={50}
@@ -151,16 +192,14 @@ function TeamEditor({ initial, close, run, alert }) {
                   <option key={role}>{role}</option>
                 ))}
               </select>
-              {v.players.length > 11 && (
-                <button
-                  type="button"
-                  aria-label="Remove player"
-                  disabled={[v.captain, v.keeper].includes(p.id)}
-                  onClick={() => patch({ players: v.players.filter((q) => q.id !== p.id) })}
-                >
-                  <Trash2 size={17} />
-                </button>
-              )}
+              <button
+                type="button"
+                className="player-delete"
+                aria-label={'Delete player ' + (p.name || n + 1)}
+                onClick={() => deletePlayer(p, n)}
+              >
+                <Trash2 size={18} />
+              </button>
             </div>
           )
         })}
@@ -175,13 +214,15 @@ function TeamEditor({ initial, close, run, alert }) {
         )}
         <Choice
           label="Captain"
-          items={options}
+          items={v.captain ? options : [['', 'Choose new captain'], ...options]}
+          required
           value={v.captain}
           change={(captain) => patch({ captain })}
         />
         <Choice
           label="Wicketkeeper"
-          items={options}
+          items={v.keeper ? options : [['', 'Choose new keeper'], ...options]}
+          required
           value={v.keeper}
           change={(keeper) => patch({ keeper })}
         />
@@ -192,9 +233,132 @@ function TeamEditor({ initial, close, run, alert }) {
     </Modal>
   )
 }
+function TeamRemoval({ team, t, run, close }) {
+  const [code, setCode] = useState('')
+  const linked = t.matches.filter((m) => m.a === team.id || m.b === team.id)
+  const blocked = linked.some((m) => m.events.length)
+  return (
+    <Modal title={'Delete ' + team.name + '?'} close={close}>
+      {blocked ? (
+        <p className="help">
+          This team has started a match. Its squad and scorecards are protected. You can still remove unused
+          reserves under Players.
+        </p>
+      ) : (
+        <p>
+          Remove all {team.players.length} players{linked.length ? ' and the scheduled fixtures below' : ''}{' '}
+          from this tournament. This cannot be undone.
+        </p>
+      )}
+      {linked.length > 0 && (
+        <div className="stack">
+          {linked.map((m) => (
+            <div className="review-line" key={m.id}>
+              <strong>
+                {get(t.teams, m.a).code} v {get(t.teams, m.b).code}
+              </strong>
+              <small>
+                {m.stage} · {date(m.when)} · {m.events.length ? 'Protected' : 'Scheduled'}
+              </small>
+            </div>
+          ))}
+        </div>
+      )}
+      {!blocked && (
+        <>
+          {t.draw?.order.includes(team.id) && (
+            <small>This also clears the legacy pairing record. Other fixtures are kept.</small>
+          )}
+          <Field
+            label={'Type ' + team.code + ' to confirm'}
+            value={code}
+            autoComplete="off"
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <button
+            className="btn crimson"
+            disabled={code.trim() !== team.code}
+            onClick={async () => {
+              if (await run({ op: 'removeTeam', id: team.id, fixtures: linked.map((m) => m.id) })) close()
+            }}
+          >
+            <Trash2 size={18} />{' '}
+            {linked.length
+              ? 'Delete team and ' + linked.length + ' fixture' + (linked.length > 1 ? 's' : '')
+              : 'Delete team'}
+          </button>
+        </>
+      )}
+      <button className="btn" onClick={close}>
+        {blocked ? 'Close details' : 'Cancel'}
+      </button>
+    </Modal>
+  )
+}
+function SquadReview({ team, t, close, run }) {
+  const locked = protectedPlayers(t, team.id)
+  const [remove, confirmPlayer] = useState('')
+  return (
+    <Modal title={team.name + ' · Players'} close={close}>
+      <small>Players who appeared in a playing XI are protected. You can delete unused reserves.</small>
+      {team.players.map((p) => (
+        <div className="review-line" key={p.id}>
+          <div className="row">
+            <div>
+              <strong>{p.name}</strong>
+              <small>
+                {p.role}
+                {p.id === team.captain ? ' · Captain' : ''}
+                {p.id === team.keeper ? ' · Keeper' : ''}
+              </small>
+            </div>
+            {locked.has(p.id) || team.players.length <= 11 || [team.captain, team.keeper].includes(p.id) ? (
+              <small className="protected">
+                <LockKeyhole size={14} /> Playing XI
+              </small>
+            ) : (
+              <button
+                type="button"
+                className="btn delete-control"
+                aria-label={'Delete ' + p.name}
+                onClick={() => confirmPlayer(p.id)}
+              >
+                <Trash2 size={16} />
+                Delete
+              </button>
+            )}
+          </div>
+          {remove === p.id && (
+            <div className="stack">
+              <p>
+                Remove {p.name} from {team.name}?
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button className="btn" onClick={() => confirmPlayer('')}>
+                  Cancel
+                </button>
+                <button
+                  className="btn crimson"
+                  onClick={async () => {
+                    if (await run({ op: 'removeReserve', id: team.id, player: p.id })) confirmPlayer('')
+                  }}
+                >
+                  Delete player
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </Modal>
+  )
+}
+
 function Setup({ t, run, alert, reset }) {
   const [edit, show] = useState(null),
-    [title, type] = useState(t.title)
+    [title, type] = useState(t.title),
+    [deleting, remove] = useState('')
+  const target = get(t.teams, deleting)
   return (
     <div className="stack">
       <form
@@ -223,36 +387,47 @@ function Setup({ t, run, alert, reset }) {
         )}
       </div>
       <small>
-        Check names, captain and keeper before the first ball. Squads lock when a team starts play.
+        Each team gets its own crest automatically. Choose Players to edit the squad or remove an unused
+        reserve.
       </small>
       {t.teams.map((x) => {
-        const used = t.matches.filter((m) => [m.a, m.b].includes(x.id))
+        const protectedCount = protectedPlayers(t, x.id).size
         return (
-          <div className="row card inset" key={x.id}>
-            <Crest team={x} />
-            <div className="flex-1">
-              {x.name}
-              <small>{x.ward}</small>
+          <section className="card inset stack team-admin" key={x.id}>
+            <div className="flex gap-3 items-center">
+              <Crest team={x} size={55} />
+              <div className="grow min-w-0">
+                <h3>{x.name}</h3>
+                <small>
+                  {x.ward} · {x.players.length} players
+                  {protectedCount ? ' · ' + protectedCount + ' protected' : ''}
+                </small>
+              </div>
             </div>
-            {used.some((m) => m.events.length) ? (
-              <small>Locked</small>
-            ) : (
-              <button aria-label={'Edit ' + x.name} onClick={() => show(x)}>
-                <Pencil size={18} />
+            <div className="grid grid-cols-2 gap-2">
+              <button className="btn" onClick={() => show(x)} aria-label={'Players for ' + x.name}>
+                <Pencil size={16} />
+                Players
               </button>
-            )}
-            {!used.length && !t.draw && (
               <button
-                aria-label="Delete team"
-                onClick={() => confirm('Remove ' + x.name + '?') && run({ op: 'removeTeam', id: x.id })}
+                className="btn delete-control"
+                aria-label={'Delete team ' + x.name}
+                onClick={() => remove(x.id)}
               >
-                <Trash2 size={18} />
+                <Trash2 size={16} />
+                Delete team
               </button>
-            )}
-          </div>
+            </div>
+          </section>
         )
       })}
-      {edit && <TeamEditor initial={edit} close={() => show(null)} {...{ run, alert }} />}
+      {target && <TeamRemoval key={t.revision} team={target} {...{ run, t }} close={() => remove('')} />}
+      {edit &&
+        (protectedPlayers(t, edit.id).size ? (
+          <SquadReview team={get(t.teams, edit.id)} {...{ t, run }} close={() => show(null)} />
+        ) : (
+          <TeamEditor initial={edit} close={() => show(null)} {...{ t, run, alert }} />
+        ))}
       {!__PRACTICE__ && (
         <a href="/api/export" className="btn" download>
           <Download size={18} />
@@ -401,65 +576,10 @@ function Builder({ t, run, scores, select }) {
     </div>
   )
 }
-function Draw({ t, run }) {
-  const [v, set] = useState(defaults),
-    [spin, play] = useState(false),
-    [shown, finish] = useState(false)
-  useEffect(() => {
-    if (spin && t.draw) {
-      const timer = setTimeout(() => {
-        play(false)
-        finish(true)
-      }, 3000)
-      return () => clearTimeout(timer)
-    }
-  }, [spin, t.draw])
-  if (!spin && t.draw) return <DrawResults t={t} animate={shown} />
-  return (
-    <form
-      className="card stack inset"
-      onSubmit={async (e) => {
-        e.preventDefault()
-        if (!confirm('Draw all quarterfinals now? The result will be recorded.')) return
-        play(true)
-        if (!(await run({ op: 'draw', ...v }))) play(false)
-      }}
-    >
-      <h2>Chitti draw</h2>
-      <p className="help">
-        Seven teams draw three pairs and one bye. Eight teams draw four pairs. Adjust individual times in
-        Fixtures after the draw.
-      </p>
-      <motion.div
-        className="wheel"
-        animate={{ rotate: spin ? 1440 : 0 }}
-        transition={{ duration: 3, ease: 'easeInOut' }}
-      >
-        {t.teams.map((x, j) => (
-          <span
-            key={x.id}
-            style={{ transform: 'rotate(' + (360 * j) / t.teams.length + 'deg) translateY(-92px)' }}
-          >
-            {x.code}
-          </span>
-        ))}
-        <Shuffle size={42} />
-      </motion.div>
-      {!spin && (
-        <>
-          <Schedule v={v} patch={(p) => set({ ...v, ...p })} />
-          <button className="btn primary" disabled={t.teams.length < 7}>
-            {t.teams.length < 7 ? 'Register 7 or 8 teams' : 'Spin & draw'}
-          </button>
-        </>
-      )}
-    </form>
-  )
-}
 export function Admin(props) {
   const { t, m, s, select, scores, run, admin, pending, connected, error } = props
   const [tab, change] = useState(!t.teams.length ? 'Setup' : !m ? 'Fixtures' : 'Score')
-  const items = ['Score', 'Broadcast', 'Fixtures', 'Chitti', 'Setup']
+  const items = ['Score', 'Broadcast', 'Fixtures', 'Setup']
   if (!admin)
     return (
       <form
@@ -519,7 +639,6 @@ export function Admin(props) {
         {tab === 'Score' && <Scorer {...props} key={m?.id + '-' + m?.events.length} />}
         {tab === 'Broadcast' && <Broadcast {...props} key={m?.id} />}
         {tab === 'Fixtures' && <Builder {...props} />}
-        {tab === 'Chitti' && <Draw {...props} />}
         {tab === 'Setup' && <Setup {...props} />}
       </fieldset>
     </div>

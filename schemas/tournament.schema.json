@@ -45,7 +45,13 @@
                 "type": "string",
                 "enum": [
                   "tiger",
-                  "eagle"
+                  "eagle",
+                  "lion",
+                  "cobra",
+                  "bull",
+                  "wolf",
+                  "elephant",
+                  "phoenix"
                 ]
               },
               {
