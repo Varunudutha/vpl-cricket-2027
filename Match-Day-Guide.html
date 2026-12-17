@@ -46,10 +46,15 @@ centre</a> or <a href="https://vpl-cricket-2027.onrender.com/admin">sign
 in to the scorer desk</a>. For the scorer password see section 2. Anyone
 with the public link can view the scorebook without an account. Rehearse
 locally to avoid publishing test scores.</p>
+<h2>Multiple tournaments and winners posters</h2>
+<p>Sign in to <strong>Scorer desk</strong>, select <strong>New tournament</strong>, enter a unique name, then choose <strong>Create tournament</strong>. This opens <strong>Setup</strong> with no teams or fixtures. Register each squad and its players there. The original tournament keeps its existing links. Use the tournament selector to change competitions and <strong>Copy link</strong> to send the right public page. Each competition has separate teams, players, fixtures, scoring, standings, awards, OBS links and backups. Check the tournament name before scoring and keep the whole OBS link including the query string.</p>
+<p>All hosted tournaments are public, including any test competition. The same scorer login can manage every tournament. For private practice, use a local installation. Download a separate backup in <strong>Setup</strong> for each tournament. The recovery scripts restore one export into a fresh database as its default tournament.</p>
+<p>For a knockout competition, mark the deciding fixture <strong>Final</strong> before starting. When the last scheduled final has a winner, open <strong>Standings → Winners poster → Download PNG</strong>. The finished final and <strong>Setup</strong> also offer the poster. A tied final needs a deciding final. For a league without playoffs, complete all fixtures and select <strong>Setup → Confirm champions</strong>. Every team must have played and the leader must be clear on points or net run rate. Use <strong>Reopen league</strong> to withdraw confirmation. Score, roster or fixture changes also reset league confirmation.</p>
+<p>The 1080 × 1350 PNG is drawn locally. Awards use completed matches in the selected competition. Shared leaders are shown as tied when there are more than two. If you correct the result, download a fresh poster and replace any copies already shared.</p>
 <h2 id="1-rehearse-locally">1. Rehearse locally</h2>
 <ol type="1">
 <li>Install <a href="https://nodejs.org/en/download">Node.js 24 LTS</a>
-and extract VPL-Free.zip. Open PowerShell or Terminal in the folder
+and extract the release ZIP. Open PowerShell or Terminal in the folder
 containing package.json.</li>
 <li>Run the commands below one line at a time. Keep the password printed
 by setup private. On Windows, use npm.cmd if PowerShell blocks

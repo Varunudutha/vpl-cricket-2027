@@ -11,6 +11,9 @@ import './broadcast.css'
 import { autoCrests } from '../shared/mascots.js'
 import { FX } from './Broadcast.jsx'
 import { score, get } from '../shared/engine.js'
+import { TournamentPicker } from './TournamentPicker.jsx'
+import { withCup, activeCup } from './links.js'
+import './tournaments.css'
 import { useLive } from './live.js'
 import { Mark, Tabs, Crest, CrestMap, ErrorContext } from './ui.jsx'
 import { Match, Overlay } from './Match.jsx'
@@ -34,7 +37,9 @@ const pages = [
 function App() {
   const live = useLive(),
     { t, error, alert, connected, flash } = live
-  const [page, show] = useState(route === 'admin' ? 'Scorer' : 'Match Centre')
+  const [page, show] = useState(
+    route === 'admin' || (__PRACTICE__ && params.has('desk')) ? 'Scorer' : 'Match Centre',
+  )
   const [selected, select] = useState(id)
   const crests = useMemo(() => autoCrests(t?.teams || []), [t?.teams])
   const scores = useMemo(() => Object.fromEntries((t?.matches || []).map((m) => [m.id, score(t, m)])), [t])
@@ -52,6 +57,17 @@ function App() {
   useEffect(() => {
     if (!overlay && !selected && latest && connected) select(latest.id)
   }, [selected, latest?.id, connected])
+  if (live.missing)
+    return overlay ? null : (
+      <div className="waiting stack">
+        <Mark />
+        <h2>Tournament unavailable</h2>
+        <p>Check the tournament link or choose another tournament from the home page.</p>
+        <a href="/" className="btn">
+          Go to home page
+        </a>
+      </div>
+    )
   if (!t)
     return overlay ? null : (
       <div className="waiting stack">
@@ -79,7 +95,9 @@ function App() {
     )
   function navigate(next) {
     if (__BACKEND__ && next === 'Scorer')
-      return location.assign(__BACKEND__ + '/admin' + (m ? '?match=' + encodeURIComponent(m.id) : ''))
+      return location.assign(
+        withCup(__BACKEND__ + '/admin' + (m ? '?match=' + encodeURIComponent(m.id) : '')),
+      )
     if (m && next === 'Scorer') select(m.id)
     show(next)
     alert('')
@@ -88,7 +106,7 @@ function App() {
   function open(match) {
     select(match)
     navigate('Match Centre')
-    history.replaceState(null, '', __PRACTICE__ ? '/?match=' + match : '/match/' + match)
+    history.replaceState(null, '', withCup(__PRACTICE__ ? '/?match=' + match : '/match/' + match))
   }
   const props = {
     ...live,
@@ -112,7 +130,7 @@ function App() {
             className="brand"
             onClick={() => {
               select('')
-              history.replaceState(null, '', '/')
+              history.replaceState(null, '', withCup('/'))
               navigate('Match Centre')
             }}
           >
@@ -136,6 +154,7 @@ function App() {
       )}
       <ErrorContext.Provider value={error}>
         <main className={'wrap ' + (page === 'Scorer' ? 'scoring-page' : '')}>
+          <TournamentPicker {...props} desk={page === 'Scorer'} />
           {page === 'Match Centre' && t.matches.length > 1 && (
             <div className="match-rail" aria-label="Match selector">
               {t.matches.map((q) => (
@@ -172,7 +191,7 @@ function App() {
               )
             ) : (
               <div className="empty card stack opening">
-                <div className="season-label">JANUARY · 2027</div>
+                <div className="season-label">{activeCup === 'main' ? 'JANUARY · 2027' : 'TOURNAMENT'}</div>
                 <Trophy size={42} />
                 <h1>{t.title}</h1>
                 <p>
@@ -200,7 +219,10 @@ function App() {
         </main>
       </ErrorContext.Provider>
       <footer className="wrap row">
-        <span>{t.title} · January 2027</span>
+        <span>
+          {t.title}
+          {activeCup === 'main' ? ' · January 2027' : ''}
+        </span>
         {!__PRACTICE__ && connected && (
           <button
             type="button"

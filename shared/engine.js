@@ -319,7 +319,17 @@ export function apply(source, input) {
     m = get(t.matches, c.id)
   const teamExists = (id) => !!get(t.teams, id)
   const hasPlayed = (id) => t.matches.some((x) => x.events.length && [x.a, x.b].includes(id))
+  if (!['league', 'title', 'video'].includes(c.op)) delete t.leagueClosed
   switch (c.op) {
+    case 'league':
+      if (c.closed) {
+        check(
+          leagueLeader(t),
+          'Finish all league games with a clear leader before confirming the champion.',
+        )
+        t.leagueClosed = true
+      } else delete t.leagueClosed
+      break
     case 'title':
       t.title = c.title
       break
@@ -517,4 +527,14 @@ export function metrics(t, scored = t.matches.map((m) => score(t, m))) {
   for (const x of table) x.nrr = x.bf && x.ba ? 6 * (x.rf / x.bf - x.ra / x.ba) : null
   for (const p of players) p.mvp = p.runs + 25 * p.wickets + 10 * (p.catches + p.runOuts + p.stumpings)
   return { table: table.sort((a, b) => b.points - a.points || (b.nrr ?? 0) - (a.nrr ?? 0)), players }
+}
+
+export function leagueLeader(t, scores = t.matches.map((m) => score(t, m))) {
+  if (!t.matches.length || t.matches.some((m) => m.stage !== 'League') || scores.some((s) => !s.done))
+    return null
+  const { table } = metrics(t, scores)
+  const [a, b] = table
+  if (!b || table.some((row) => !row.played)) return null
+  if (a.points === b.points && Math.abs((a.nrr ?? 0) - (b.nrr ?? 0)) < 1e-9) return null
+  return a
 }

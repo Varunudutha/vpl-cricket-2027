@@ -2,6 +2,12 @@
 
 The runtime definitions in shared/schema.js and transition checks in shared/engine.js are authoritative. The schemas directory contains machine-readable JSON Schemas for a match, a ball, a tournament, a stat line and a request. Run npm run schema to regenerate them. JSON Schema captures field types. Set membership, cross-record uniqueness, legal transitions and innings rules are also checked in JavaScript.
 
+## Tournament scope
+
+The original scorebook has the stable ID `main`. All original links and the original two tables keep their meaning. Other tournaments have unique UUIDs. A tournament is public on creation and starts with no teams, matches or inherited data. All tournaments use the same authenticated scorer account. Public names must be unique ignoring case.
+
+Append `?cup=<uuid>` to the spectator, match, overlay and admin links, and to state, public, health, command and export requests. When there is already a query string, use `&cup=<uuid>`. Omission selects main. An unknown ID returns HTTP 404. A command for a new tournament must include the same cup ID in the JSON body and URL. State and public replies carry `cup`, a `cups` directory of IDs and titles, `state` and `admin`. A backup contains just the selected state. The Socket.IO handshake accepts `auth.cup` and sends changes only to that tournament. The `cups` event updates the shared directory after creation or renaming.
+
 ## Persistence and wire format
 
 The hosted service uses PostgreSQL. It holds a current in-memory state on one Render instance and validates each edit against its revision. A database uniqueness constraint rejects a second commit at the same revision or with the same edit key. The server sends updates only after the database confirms the write.
@@ -22,9 +28,28 @@ CREATE TABLE vpl_journal (
 
 A fresh installation writes the initial tournament to the single checkpoint row. A structural command such as a draw writes the full state and the journal entry in one SQL statement. Ball events, undo and video commands normally append only the command. Revision multiples of 60 refresh the checkpoint. On restart, the app reads the checkpoint and subsequent commands together, validates the snapshot and replays the contiguous suffix. The random draw is recovered exactly from its saved state. For the current revision read /api/health or the scorebook export. The checkpoint alone can be up to 59 edits behind. Recovery from a portable backup starts a new journal at the next revision.
 
-Local SQLite installations use two tables. The tournament JSON is the current snapshot. The ordered journal records each accepted edit, including undo and the outcome of a random draw. No spectator credentials or password appear in the snapshot. Every squad name, match event and configured YouTube ID is readable from the public endpoint, including a saved video ID when the player is hidden. Use public display names and stream identifiers only.
+Additional tournaments follow the same checkpoint and replay rules, with a separate revision sequence and idempotency keys per competition. Startup adds these PostgreSQL tables if missing.
 
 ```sql
+CREATE TABLE vpl_cups (
+  id uuid PRIMARY KEY, revision integer NOT NULL, data jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE vpl_cup_journal (
+  cup_id uuid REFERENCES vpl_cups(id), revision integer NOT NULL,
+  edit_key uuid NOT NULL, saved_at timestamptz NOT NULL DEFAULT now(),
+  command jsonb NOT NULL, PRIMARY KEY(cup_id,revision), UNIQUE(cup_id,edit_key)
+);
+```
+
+Local SQLite installations use the following tables. The tournament JSON is the current snapshot. The ordered journal records each accepted edit, including undo and the outcome of a random draw. No spectator credentials or password appear in the snapshot. Every squad name, match event and configured YouTube ID is readable from the public endpoint, including a saved video ID when the player is hidden. Use public display names and stream identifiers only.
+
+```sql
+CREATE TABLE vpl_cups (id TEXT PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE vpl_cup_journal (
+  cup_id TEXT REFERENCES vpl_cups(id), revision INTEGER, key TEXT,
+  time INTEGER, command TEXT NOT NULL, PRIMARY KEY(cup_id,revision), UNIQUE(cup_id,key)
+);
 CREATE TABLE state (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
 CREATE TABLE journal (revision INTEGER PRIMARY KEY, key TEXT UNIQUE, time INTEGER, command TEXT NOT NULL);
 ```
@@ -38,7 +63,8 @@ The local SQLite server uses WAL, synchronous FULL and a single write transactio
 | GET /api/health | Anonymous. Returns ok and revision. |
 | POST /api/login | JSON password. On success issues an HttpOnly SameSite=Strict session cookie, Secure for HTTPS. Ten failed attempts per IP in ten minutes. |
 | POST /api/logout | Empty JSON object. Revokes the session. |
-| POST /api/command | Authenticated. Body follows request.schema.json. Commands include title, team, removeTeam, removeReserve, fixture, cancel, draw, event, undo, video and clearDemo. |
+| POST /api/tournaments | Authenticated. Send a UUID id and title as defined by newTournament.schema.json. Returns the registered ID and name. |
+| POST /api/command | Authenticated. Body follows request.schema.json. Commands include league, title, team, removeTeam, removeReserve, fixture, cancel, draw, event, undo, video and clearDemo. |
 | GET /api/export | Authenticated. Downloads the portable JSON snapshot. The audit journal stays in the source database. |
 
 All writes require the exact configured Origin and application/json. The scorer password is read only by the server. Session tokens expire after 12 hours or a service restart. Use a single trusted ground scorer at a time.
@@ -105,3 +131,8 @@ Each stat line has player and team IDs and nonnegative integer matches, innings,
 ## Rule boundaries
 
 Two innings, six legal balls per over, 11 per side and equal quotas. Organisers enforce bowler allotments. There is no DLS calculation, abandoned-match points, retirement, penalty-run adjudication or automatic super over. A tied knockout stays tied. Arrange the deciding fixture or agreed tiebreak and choose the advancing side in the fixture builder. Reference for the aggregate all-out rule — [ICC result and net run rate](https://www.icc-cricket.com/news/mens-odi-match-clause-16-the-result).
+
+
+## Result images
+
+An outright winner in the latest scheduled Final determines the champion. The other finalist is the runner-up. If there is no knockout round, the scorer can use `{"op":"league","closed":true}` to confirm the points leader after every registered team has played, all league fixtures have finished and any first-place points tie is broken by NRR. Confirmation sets optional `leagueClosed` to true. A false command reopens the league. A roster, fixture or scoring change also removes the flag. The image includes only completed matches for player awards. The browser renders from the selected tournament and never stores image blobs in the database.

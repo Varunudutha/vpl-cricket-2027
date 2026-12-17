@@ -1,13 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { io } from 'socket.io-client'
-import { apply, uid, score, get } from '../shared/engine.js'
+import { apply, blank, uid, score, get } from '../shared/engine.js'
 import { demo } from '../shared/demo.js'
 
-const localKey = __PRACTICE__ ? 'vpl-practice-27' : 'vpl-last-view' + __BACKEND__
+import { activeCup, withCup } from './links.js'
+const keyFor = (id) =>
+  (__PRACTICE__ ? 'vpl-practice-27' : 'vpl-last-view' + __BACKEND__) + (id === 'main' ? '' : ':cup:' + id)
+const localKey = keyFor(activeCup)
+const listKey = 'vpl-practice-cups'
+function directory() {
+  return read(listKey) || [{ id: 'main', title: read(keyFor('main'))?.title || 'Village Premier League' }]
+}
+function unavailable() {
+  return Object.assign(Error('Tournament not found. Check the link.'), { status: 404 })
+}
 async function api(path, body) {
   if (__BACKEND__ && body) throw Error('Open the scorer desk to edit.')
   const endpoint = __BACKEND__ && path === 'state' ? 'public' : path
-  const r = await fetch(__BACKEND__ + '/api/' + endpoint, {
+  const r = await fetch(withCup(__BACKEND__ + '/api/' + endpoint), {
     credentials: __BACKEND__ ? 'omit' : 'same-origin',
     ...(body
       ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
@@ -17,17 +27,21 @@ async function api(path, body) {
   })
   const d = await r.json()
   if (!r.ok) throw Object.assign(new Error(d.error || 'Unable to save'), { status: r.status })
+  if (['state', 'health', 'command'].includes(path) && !d.duplicate && (d.cup ?? 'main') !== activeCup)
+    throw unavailable()
   return d
 }
-function read() {
+function read(key = localKey) {
   try {
-    return JSON.parse(localStorage.getItem(localKey))
+    return JSON.parse(localStorage.getItem(key))
   } catch {
     return null
   }
 }
 export function useLive() {
-  const [t, set] = useState(() => read() || (__PRACTICE__ ? demo() : null))
+  const [t, set] = useState(() => read() || (__PRACTICE__ && activeCup === 'main' ? demo() : null))
+  const [cups, setCups] = useState(() => (__PRACTICE__ ? directory() : []))
+  const [missing, setMissing] = useState(__PRACTICE__ && !t)
   const ref = useRef(t),
     lock = useRef(false),
     syncing = useRef(false),
@@ -40,8 +54,14 @@ export function useLive() {
     [pending, busy] = useState(false),
     [flash, show] = useState(null)
   function save(s) {
-    if (__PRACTICE__) localStorage.setItem(localKey, JSON.stringify(s))
-    else
+    if (__PRACTICE__) {
+      localStorage.setItem(localKey, JSON.stringify(s))
+      if (s.title !== ref.current?.title) {
+        const list = directory().map((x) => (x.id === activeCup ? { ...x, title: s.title } : x))
+        localStorage.setItem(listKey, JSON.stringify(list))
+        setCups(list)
+      }
+    } else
       try {
         localStorage.setItem(localKey, JSON.stringify(s))
       } catch {}
@@ -62,9 +82,15 @@ export function useLive() {
       }
       const d = await api('state')
       if (ref.current === before || d.state.revision >= ref.current.revision) save(d.state)
+      setCups(d.cups || [{ id: activeCup, title: d.state.title }])
+      setMissing(false)
       auth(d.admin)
       online(!!socket.current?.connected)
-    } catch {
+    } catch (e) {
+      if (e.status === 404) {
+        setMissing(true)
+        auth(false)
+      }
       online(false)
     } finally {
       syncing.current = false
@@ -75,6 +101,7 @@ export function useLive() {
     }
   }
   function receive(p) {
+    if (!p.duplicate && (p.cup ?? 'main') !== activeCup) return
     if (!ref.current || p.duplicate || p.revision > ref.current.revision + 1) {
       if (syncing.current) retrySync.current = true
       else sync()
@@ -102,6 +129,7 @@ export function useLive() {
   useEffect(() => {
     if (__PRACTICE__) {
       const change = (e) => {
+        if (e.key === listKey) setCups(directory())
         if (e.key === localKey && e.newValue) {
           ref.current = JSON.parse(e.newValue)
           set(ref.current)
@@ -111,6 +139,7 @@ export function useLive() {
       return () => window.removeEventListener('storage', change)
     }
     const s = (socket.current = io(__BACKEND__ || location.origin, {
+      auth: { cup: activeCup },
       transports: ['websocket', 'polling'],
       tryAllTransports: true,
     }))
@@ -121,6 +150,7 @@ export function useLive() {
       } else if (__BACKEND__ && rev === ref.current?.revision) online(true)
       else sync()
     })
+    s.on('cups', setCups)
     s.on('change', receive)
     s.on('disconnect', () => {
       online(false)
@@ -173,12 +203,32 @@ export function useLive() {
         return true
       }
       if (!connected) throw Error('Waiting for live connection. No changes sent.')
+      if (c.op === 'newTournament') {
+        const title = c.title.trim()
+        const id = uid()
+        if (!title) throw Object.assign(Error('Enter a tournament name.'), { status: 400 })
+        if (__PRACTICE__) {
+          if (directory().some((x) => x.title.toLowerCase() === title.toLowerCase()))
+            throw Error('Choose a different tournament name.')
+          localStorage.setItem(keyFor(id), JSON.stringify({ ...blank(), title }))
+          localStorage.setItem(listKey, JSON.stringify([...directory(), { id, title }]))
+        } else await api('tournaments', { id, title })
+        location.assign(withCup(__PRACTICE__ ? '/?desk=1' : '/admin', id))
+        return true
+      }
       if (t.revision !== ref.current.revision) throw Error('Score changed. Check the new score first.')
       const key = uid()
       if (__PRACTICE__) {
+        if (
+          c.op === 'title' &&
+          directory().some(
+            (x) => x.id !== activeCup && x.title.toLowerCase() === c.title.trim().toLowerCase(),
+          )
+        )
+          throw Error('Choose a different tournament name.')
         const state = apply(t, c)
-        receive({ revision: state.revision, state, command: c, key })
-      } else receive(await api('command', { revision: t.revision, key, command: c }))
+        receive({ cup: activeCup, revision: state.revision, state, command: c, key })
+      } else receive(await api('command', { cup: activeCup, revision: t.revision, key, command: c }))
       return true
     } catch (e) {
       if (!__PRACTICE__ && !e.status) {
@@ -195,6 +245,8 @@ export function useLive() {
   }
   return {
     t,
+    cups,
+    missing,
     connected,
     latency,
     probe,

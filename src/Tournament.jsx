@@ -1,3 +1,4 @@
+import { Honours } from './Honours.jsx'
 import React, { useState } from 'react'
 import { Trophy } from 'lucide-react'
 import { person, get, metrics, ov } from '../shared/engine.js'
@@ -121,6 +122,7 @@ export function Standings({ t, scores }) {
   return (
     <div className="stack">
       <h1>Standings</h1>
+      <Honours {...{ t, scores }} />
       <div className="card scroll">
         <table className="points">
           <thead>

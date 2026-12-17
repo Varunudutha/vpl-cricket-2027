@@ -11,7 +11,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { apply, blank } from '../shared/engine.js'
 import { demo } from '../shared/demo.js'
-import { request } from '../shared/schema.js'
+import { request, newTournament } from '../shared/schema.js'
 
 const hash = promisify(scrypt)
 const hours = 12
@@ -39,7 +39,12 @@ export async function service({ databaseUrl, password, origin, file, seed = fals
   })
   const initial = seed ? demo() : blank()
   const db = databaseUrl ? await postgresStore(databaseUrl, initial) : sqliteStore(file, initial)
-  let state = await db.load()
+  const books = new Map([['main', await db.load()]])
+  for (const id of await db.list()) books.set(id, await db.load(id))
+  const directory = () => Array.from(books, ([id, t]) => ({ id, title: t.title }))
+  const taken = (title, except) =>
+    directory().some((x) => x.id !== except && x.title.toLowerCase() === title.toLowerCase())
+  const room = (id) => 'cup:' + id
   let writes = Promise.resolve()
   app.set('trust proxy', proxy)
   app.disable('x-powered-by')
@@ -76,9 +81,17 @@ export async function service({ databaseUrl, password, origin, file, seed = fals
     res.set({ 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin' })
     next()
   })
-  app.get('/api/public', (req, res) => res.json({ state, admin: false }))
-  app.get('/api/health', (req, res) => res.json({ ok: true, revision: state.revision }))
-  app.get('/api/state', (req, res) => res.json({ state, admin: authorized(req) }))
+  app.use(['/api/state', '/api/public', '/api/health', '/api/export', '/api/command'], (req, res, next) => {
+    req.cup = req.query.cup ?? 'main'
+    if (!books.has(req.cup)) return res.status(404).json({ error: 'Tournament not found.' })
+    next()
+  })
+  const view = (cup, admin) => ({ cup, cups: directory(), state: books.get(cup), admin })
+  app.get('/api/public', (req, res) => res.json(view(req.cup, false)))
+  app.get('/api/health', (req, res) =>
+    res.json({ ok: true, cup: req.cup, revision: books.get(req.cup).revision }),
+  )
+  app.get('/api/state', (req, res) => res.json(view(req.cup, authorized(req))))
   app.post(
     '/api/login',
     rateLimit({
@@ -110,21 +123,55 @@ export async function service({ databaseUrl, password, origin, file, seed = fals
     sessions.delete(token(req))
     res.clearCookie('vpl', { httpOnly: true, secure, sameSite: 'strict' }).json({ ok: true })
   })
-  app.get('/api/export', auth, (req, res) => res.attachment('vpl-backup.json').json(state))
-  app.post('/api/command', auth, (req, res, next) => {
-    const job = writes.then(() => commit(req, res))
-    writes = job.catch(() => {})
-    return job.catch(next)
-  })
+  app.get('/api/export', auth, (req, res) =>
+    res.attachment('vpl-' + req.cup + '-backup.json').json(books.get(req.cup)),
+  )
+  function serialize(handler) {
+    return (req, res, next) => {
+      const job = writes.then(() =>
+        authorized(req) ? handler(req, res) : res.status(401).json({ error: 'Sign in again.' }),
+      )
+      writes = job.catch(() => {})
+      return job.catch(next)
+    }
+  }
+  app.post(
+    '/api/tournaments',
+    auth,
+    serialize(async (req, res) => {
+      const parsed = newTournament.safeParse(req.body)
+      if (!parsed.success)
+        return res.status(400).json({ error: 'Enter a tournament name of 1–50 characters.' })
+      const { id, title } = parsed.data
+      if (books.get(id)?.title === title) return res.json({ id, title })
+      if (books.has(id) || taken(title))
+        return res.status(409).json({ error: 'Choose a different tournament name.' })
+      const state = { ...blank(), title }
+      try {
+        await db.create(id, state)
+      } catch (error) {
+        if (!(await db.list()).includes(id)) throw error
+        books.set(id, await db.load(id))
+        if (books.get(id).title !== title) throw error
+      }
+      if (!books.has(id)) books.set(id, state)
+      io.emit('cups', directory())
+      res.status(201).json({ id, title })
+    }),
+  )
+  app.post('/api/command', auth, serialize(commit))
   async function commit(req, res) {
-    if (!authorized(req)) return res.status(401).json({ error: 'Sign in again.' })
+    const cup = req.cup,
+      state = books.get(cup)
     const parsed = request.safeParse(req.body)
     if (!parsed.success) {
       const issue = parsed.error.issues[0]
       return res.status(400).json({ error: issue.path.join(' · ') + ' — ' + issue.message })
     }
     const { key, revision, command: c } = parsed.data
-    if (revision !== state.revision && (await db.seen(key)))
+    if ((parsed.data.cup ?? 'main') !== cup)
+      return res.status(409).json({ error: 'Check the selected tournament.' })
+    if (revision !== state.revision && (await db.seen(key, cup)))
       return res.json({ revision: state.revision, duplicate: true })
     if (revision !== state.revision)
       return res
@@ -136,42 +183,51 @@ export async function service({ databaseUrl, password, origin, file, seed = fals
     } catch (e) {
       return res.status(422).json({ error: e.message })
     }
+    if (next.title !== state.title && taken(next.title, cup))
+      return res.status(409).json({ error: 'Choose a different tournament name.' })
     let saved
     try {
-      saved = await db.save(next, key, c)
+      saved = await db.save(next, key, c, cup)
     } catch (error) {
       // A network failure can occur after Postgres commits. Reconcile before retrying.
-      await reload()
+      await reload(cup)
       throw error
     }
     if (!saved) {
-      await reload()
-      if (await db.seen(key)) return res.json({ revision: state.revision, duplicate: true })
+      await reload(cup)
+      if (await db.seen(key, cup)) return res.json({ revision: books.get(cup).revision, duplicate: true })
       return res.status(409).json({ error: 'Score changed. Review the current score before retrying.' })
     }
-    state = next
+    books.set(cup, next)
+    if (state.title !== next.title) io.emit('cups', directory())
     const patch = {
+      cup,
       revision: next.revision,
       key,
-      ...(['event', 'undo', 'video'].includes(c.op) ? { command: c } : { state }),
+      ...(['event', 'undo', 'video'].includes(c.op) ? { command: c } : { state: next }),
     }
-    io.emit('change', patch)
+    io.to(room(cup)).emit('change', patch)
     res.json(patch)
   }
-  async function reload() {
-    const updated = await db.load()
-    if (updated.revision !== state.revision) {
-      state = updated
-      io.emit('change', { revision: state.revision, state })
+  async function reload(cup) {
+    const updated = await db.load(cup)
+    if (updated.revision !== books.get(cup).revision) {
+      books.set(cup, updated)
+      io.to(room(cup)).emit('change', { cup, revision: updated.revision, state: updated })
+      io.emit('cups', directory())
     }
   }
   io.on('connection', (socket) => {
-    socket.emit('revision', state.revision)
+    const cup = socket.handshake.auth?.cup ?? 'main'
+    if (!books.has(cup)) return socket.disconnect(true)
+    socket.join(room(cup))
+    socket.emit('cups', directory())
+    socket.emit('revision', books.get(cup).revision)
     let lastProbe = 0
     socket.on('latency', (ack) => {
       if (typeof ack !== 'function' || Date.now() - lastProbe < 150) return
       lastProbe = Date.now()
-      ack(state.revision)
+      ack(books.get(cup).revision)
     })
   })
   app.use('/api', (req, res) => res.status(404).json({ error: 'Unknown endpoint' }))

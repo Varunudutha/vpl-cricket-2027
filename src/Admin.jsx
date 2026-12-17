@@ -4,6 +4,8 @@ import { get, uid, protectedPlayers } from '../shared/engine.js'
 import { mascots, nextCrest, autoCrests } from '../shared/mascots.js'
 import { stages, roles } from '../shared/schema.js'
 import { Choice, Field, Crest, Tabs, Modal, date } from './ui.jsx'
+import { withCup, activeCup } from './links.js'
+import { Honours } from './Honours.jsx'
 import { Scorer, Broadcast } from './Scorer.jsx'
 
 const makePlayer = (n = 11) => ({
@@ -354,13 +356,14 @@ function SquadReview({ team, t, close, run }) {
   )
 }
 
-function Setup({ t, run, alert, reset }) {
+function Setup({ t, run, alert, reset, scores }) {
   const [edit, show] = useState(null),
     [title, type] = useState(t.title),
     [deleting, remove] = useState('')
   const target = get(t.teams, deleting)
   return (
     <div className="stack">
+      <Honours {...{ t, scores, run }} />
       <form
         className="stack"
         onSubmit={(e) => {
@@ -429,7 +432,7 @@ function Setup({ t, run, alert, reset }) {
           <TeamEditor initial={edit} close={() => show(null)} {...{ t, run, alert }} />
         ))}
       {!__PRACTICE__ && (
-        <a href="/api/export" className="btn" download>
+        <a href={withCup('/api/export')} className="btn" download>
           <Download size={18} />
           Download backup
         </a>
@@ -444,7 +447,7 @@ function Setup({ t, run, alert, reset }) {
           Clear practice tournament
         </button>
       )}
-      {__PRACTICE__ && (
+      {__PRACTICE__ && activeCup === 'main' && (
         <button
           className="btn"
           onClick={() => confirm('Replace all practice edits with the original sample?') && reset()}
@@ -455,7 +458,14 @@ function Setup({ t, run, alert, reset }) {
     </div>
   )
 }
-const defaults = { overs: 20, venue: 'Village Cricket Ground', when: '2027-01-10T09:00' }
+const defaults = {
+  overs: 20,
+  venue: 'Village Cricket Ground',
+  when:
+    activeCup === 'main'
+      ? '2027-01-10T09:00'
+      : new Date(Date.now() + 19800000).toISOString().slice(0, 10) + 'T09:00',
+}
 function Schedule({ v, patch }) {
   return (
     <>

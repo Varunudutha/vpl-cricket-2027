@@ -1,3 +1,4 @@
+import { Honours } from './Honours.jsx'
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -397,7 +398,7 @@ function Scorecard({ s }) {
     </div>
   )
 }
-export function Match({ t, m, s }) {
+export function Match({ t, m, s, scores }) {
   const { i } = s,
     [tab, change] = useState('Live'),
     [selected, select] = useState('')
@@ -429,6 +430,9 @@ export function Match({ t, m, s }) {
         )}
       </AnimatePresence>
       <Hero {...{ t, m, s }} />
+      {s.done && (m.stage === 'Final' || t.leagueClosed) && (
+        <Honours t={t} scores={scores} current={m.id} />
+      )}
       {i ? (
         <>
           <Tabs kind="match-tabs" items={options} value={tab} onChange={change} />

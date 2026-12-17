@@ -5,9 +5,19 @@ Ground scorer, organiser and streaming operator
 
 [Open the public match centre](https://vpl-cricket-2027.vercel.app/) or [sign in to the scorer desk](https://vpl-cricket-2027.onrender.com/admin). For the scorer password see section 2. Anyone with the public link can view the scorebook without an account. Rehearse locally to avoid publishing test scores.
 
+## Multiple tournaments and winners posters
+
+Sign in to **Scorer desk**, select **New tournament**, enter a unique name, then choose **Create tournament**. This opens **Setup** with no teams or fixtures. Register each squad and its players there. The original tournament keeps its existing links. Use the tournament selector to change competitions and **Copy link** to send the right public page. Each competition has separate teams, players, fixtures, scoring, standings, awards, OBS links and backups. Check the tournament name before scoring and keep the whole OBS link including the query string.
+
+All hosted tournaments are public, including any test competition. The same scorer login can manage every tournament. For private practice, use a local installation. Download a separate backup in **Setup** for each tournament. The recovery scripts restore one export into a fresh database as its default tournament.
+
+For a knockout competition, mark the deciding fixture **Final** before starting. When the last scheduled final has a winner, open **Standings → Winners poster → Download PNG**. The finished final and **Setup** also offer the poster. A tied final needs a deciding final. For a league without playoffs, complete all fixtures and select **Setup → Confirm champions**. Every team must have played and the leader must be clear on points or net run rate. Use **Reopen league** to withdraw confirmation. Score, roster or fixture changes also reset league confirmation.
+
+The 1080 × 1350 PNG is drawn locally. Awards use completed matches in the selected competition. Shared leaders are shown as tied when there are more than two. If you correct the result, download a fresh poster and replace any copies already shared.
+
 ## 1. Rehearse locally
 
-1. Install [Node.js 24 LTS](https://nodejs.org/en/download) and extract VPL-Free.zip. Open PowerShell or Terminal in the folder containing package.json.
+1. Install [Node.js 24 LTS](https://nodejs.org/en/download) and extract the release ZIP. Open PowerShell or Terminal in the folder containing package.json.
 2. Run the commands below one line at a time. Keep the password printed by setup private. On Windows, use npm.cmd if PowerShell blocks npm.ps1.
 
 ```sh

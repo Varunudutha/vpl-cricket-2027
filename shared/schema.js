@@ -87,6 +87,7 @@ export const tournament = z.strictObject({
   draw: draw.nullable(),
   revision: z.number().int().min(0),
   demo: z.boolean(),
+  leagueClosed: z.literal(true).optional(),
 })
 const n = z.number().int().nonnegative()
 export const stats = z.strictObject({
@@ -109,6 +110,7 @@ export const stats = z.strictObject({
   mvp: n,
 })
 export const command = z.discriminatedUnion('op', [
+  z.strictObject({ op: kind('league'), closed: z.boolean() }),
   z.strictObject({ op: kind('title'), title: name }),
   z.strictObject({ op: kind('team'), team }),
   z.strictObject({ op: kind('removeTeam'), id, fixtures: z.array(id).refine(unique).optional() }),
@@ -121,4 +123,10 @@ export const command = z.discriminatedUnion('op', [
   z.strictObject({ op: kind('video'), id, video }),
   z.strictObject({ op: kind('clearDemo') }),
 ])
-export const request = z.strictObject({ revision: n, key: z.uuid(), command })
+export const newTournament = z.strictObject({ id: z.uuid().toLowerCase(), title: name })
+export const request = z.strictObject({
+  cup: z.union([z.literal('main'), z.uuid()]).optional(),
+  revision: n,
+  key: z.uuid(),
+  command,
+})
